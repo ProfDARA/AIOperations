@@ -26,7 +26,7 @@
 Diagram ini bisa dirender otomatis oleh GitHub (Mermaid). **Baca dari atas ke bawah.** Garis putus-putus artinya fitur opsional.
 
 ```mermaid
-flowchart TD
+graph TD
     U["User klik insiden di Web GUI"] --> API["FastAPI /api/demo/{scenario}"]
     API --> GEN["Synthetic Telemetry Engine"]
     GEN --> MET["Metrik CPU / memori / error / latency"]
@@ -43,8 +43,6 @@ flowchart TD
     ALLOY --> LOKI["Loki simpan log"]
     PROM --> GRAF["Grafana dashboards"]
     LOKI --> GRAF
-    classDef optional stroke-dasharray: 5 5
-    class LLM optional
 ```
 
 **Versi teks**, kalau Markdown viewer tidak mendukung Mermaid:
