@@ -1,0 +1,93 @@
+# Petunjuk noob: docker compose up -d --build lalu buka localhost:8000.
+# Seluruh port host bind ke 127.0.0.1 (API demo tanpa autentikasi).
+# Dua jalur observability:
+#   aiops-api:/metrics -> Prometheus -> Grafana
+#   aiops-api:events.log -> (volume bersama) -> Alloy -> Loki -> Grafana
+# JANGAN expose stack ini ke internet atau pasang credential production.
+services:
+  # Sumber data sintetis, API dan web dashboard. Satu worker menjaga state RAM konsisten.
+  aiops-api:
+    build: .
+    environment:
+      AIOPS_LOG_FILE: /var/aiops/events.log
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - telemetry_logs:/var/aiops
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # Pull/"scrape" metric dari aiops-api setiap 5 detik.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=24h
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+
+  # Menyimpan log yang dikirim Alloy. Tidak perlu diekspos ke host.
+  loki:
+    image: grafana/loki:3.7.11
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./observability/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/tmp/loki
+    restart: unless-stopped
+
+  # Tail JSONL dari named volume, lalu push ke Loki. Bukan log docker stdout.
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./observability/config.alloy:/etc/alloy/config.alloy:ro
+      - telemetry_logs:/var/log/aiops:ro
+      - alloy_data:/var/lib/alloy/data
+    depends_on:
+      - loki
+      - aiops-api
+    restart: unless-stopped
+
+  # Visualization layer; datasource dan dashboard sudah diprovision otomatis.
+  grafana:
+    image: grafana/grafana:13.2.9
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-demo-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+# Named volumes: data lab dapat bertahan setelah `docker compose down` (tanpa -v).
+volumes:
+  telemetry_logs:
+  prometheus_data:
+  loki_data:
+  alloy_data:
+  grafana_data:

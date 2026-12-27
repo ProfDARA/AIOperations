@@ -1,0 +1,28 @@
+{
+  "generated_at_utc": "2026-12-26T00:24:38.232340+00:00",
+  "dataset": "fresh RNG synthetic sandbox observations only; 5 scenarios; independent of model healthy training RNG state",
+  "per_scenario": 40,
+  "examples": 200,
+  "confusion_matrix_rows_true_0_1_cols_pred_0_1": [
+    [
+      40,
+      0
+    ],
+    [
+      0,
+      160
+    ]
+  ],
+  "anomaly_precision": 1.0,
+  "anomaly_recall": 1.0,
+  "anomaly_f1": 1.0,
+  "rca_top1_easy_synthetic": 1.0,
+  "median_injection_and_inference_ms": 5.038,
+  "limitations": [
+    "Correlated synthetic scenarios are simplistic; event reason explicitly indicates failure category.",
+    "No real-world logs, metrics, Kubernetes state or external validation used.",
+    "RCA Top-1 is an easy closed-set rule-based sanity check, NOT scientific SOTA evidence.",
+    "Confidence scores are hand-authored, not statistically calibrated.",
+    "False-positive rate under unseen failure modes is unknown."
+  ]
+}

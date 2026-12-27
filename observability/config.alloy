@@ -1,0 +1,21 @@
+// Alur log: simulator -> events.log (shared Docker volume) -> Alloy -> Loki.
+// V0.3: Alloy hanya untuk LOG. Metrik di-scrape langsung oleh Prometheus.
+// Temukan event JSONL; "job" dipakai sebagai label untuk query LogQL.
+local.file_match "sandbox" {
+  path_targets = [
+    {"__path__" = "/var/log/aiops/*.log", "job" = "aiops-demo", "environment" = "sandbox"},
+  ]
+}
+
+// Baca baris baru dari file tanpa perlu mengubah kontainer API.
+loki.source.file "sandbox" {
+  targets    = local.file_match.sandbox.targets
+  forward_to = [loki.write.local.receiver]
+}
+
+// Kirim event ke Loki melalui jaringan Compose internal (tidak port publik).
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

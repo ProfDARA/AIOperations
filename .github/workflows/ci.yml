@@ -1,0 +1,21 @@
+name: aiops-ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  unit-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: python -m scripts.benchmark --repeats 20 --output /tmp/benchmark-results.json
+      - run: python -c "import yaml; yaml.safe_load(open('compose.yaml'))"

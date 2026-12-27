@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RESTUAJI // AIOps</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="head">
+      <div><p class="eyebrow">RESTUAJI INTELLIGENCE / LAB 01</p><h1>Incident Intelligence <span>Engine</span></h1><p class="sub">Local-first AIOps sandbox · Synthetic Kubernetes incidents · Evidence-backed RCA</p></div>
+      <div class="badge">SANDBOX ONLY</div>
+    </header>
+    <!-- Diagram mini ini sengaja tanpa JS/library eksternal: tetap bisa dibaca saat API belum siap. -->
+    <details class="help-panel">
+      <summary>How it works — flowchart untuk pemula (klik untuk buka)</summary>
+      <p class="helper">Setiap tombol hanya mengubah <strong>data simulasi</strong>. Tidak ada akses cluster atau remediasi otomatis.</p>
+      <ol class="pipeline" aria-label="Alur sistem AIOps">
+        <li><strong>1 · Klik insiden</strong><small>Browser POST /api/demo</small></li>
+        <li><strong>2 · Simulator</strong><small>Metrik + event palsu</small></li>
+        <li><strong>3 · AI detector</strong><small>Isolation Forest memberi sinyal anomali</small></li>
+        <li><strong>4 · RCA berbasis bukti</strong><small>Hubungkan event + metrik</small></li>
+        <li><strong>5 · Hasil investigasi</strong><small>Hipotesis + evidence + runbook</small></li>
+      </ol>
+      <p class="note">Jalur observability: <code>/metrics → Prometheus → Grafana</code> dan <code>JSONL → Alloy → Loki → Grafana</code>. SLM lokal <em>opsional</em>, hanya meringkas hasil RCA.</p>
+    </details>
+    <section class="metrics" aria-label="live telemetry">
+      <div class="tile"><span>CPU UTILIZATION</span><b id="cpu">—</b><small>percent</small></div>
+      <div class="tile"><span>MEMORY</span><b id="memory">—</b><small>percent</small></div>
+      <div class="tile"><span>ERROR RATE</span><b id="errors">—</b><small>requests</small></div>
+      <div class="tile"><span>P95-LIKE LATENCY*</span><b id="latency">—</b><small>synthetic ms</small></div>
+      <div class="tile"><span>ML DETECTOR</span><b id="anomaly">—</b><small id="score">score</small></div>
+    </section>
+    <section class="columns">
+      <article class="panel">
+        <div class="panelhead"><h2>Telemetry stream</h2><span id="scenario" class="pill">HEALTHY</span></div>
+        <p class="legend">CPU % <span>—</span> Error rate % <span>—</span> Memory %</p>
+        <svg id="chart" viewBox="0 0 640 210" role="img" aria-label="Telemetry trend chart"></svg>
+        <small class="note">*Latency is a synthetic observation, not a calculated percentile. Updates every 5s.</small>
+      </article>
+      <article class="panel">
+        <div class="panelhead"><h2>Chaos console</h2><span class="pill">READ-ONLY INFRA</span></div>
+        <p class="helper">Inject synthetic signals into the sandbox. No Kubernetes or cloud resources are touched.</p>
+        <div class="buttons">
+          <button data-scenario="external_secret">ExternalSecret failure</button>
+          <button data-scenario="oomkill">OOMKilled</button>
+          <button data-scenario="crashloop">CrashLoopBackOff</button>
+          <button data-scenario="network_timeout">Upstream timeout</button>
+          <button class="clear" data-scenario="healthy">Return healthy</button>
+        </div>
+        <p id="feedback" class="note" role="status">Waiting for scenario selection.</p>
+      </article>
+    </section>
+    <section class="columns">
+      <article class="panel"><div class="panelhead"><h2>Incident ledger</h2><span class="pill">LAST 50</span></div><div id="incidents" class="incidentlist">No incidents yet.</div></article>
+      <article class="panel"><div class="panelhead"><h2>Evidence-based investigation</h2><span id="investigationStatus" class="pill">IDLE</span></div>
+        <h3 id="hypothesis">Inject an incident</h3><p id="why" class="helper">The investigator combines telemetry signals with event evidence; it does not read the ground-truth scenario label.</p>
+        <p class="tiny" id="confidence"></p><h4>Suggested verification</h4><ol id="runbook" class="runbook"></ol>
+        <button class="secondary" id="summarize" disabled>Summarize with local SLM (optional)</button>
+        <p id="summary" class="helper"></p>
+      </article>
+    </section>
+    <footer>RESTUAJI AIOPS V0.3 · SYNTHETIC DATA · NO AUTO-REMEDIATION · <a href="/docs" target="_blank" rel="noopener">API DOCS</a></footer>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
