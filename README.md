@@ -1,4 +1,4 @@
-# Restuaji AIOps — Incident Intelligence Engine
+# Restuaji AIOps Incident Intelligence Engine
 
 **V0.3 · Portfolio lab · Local-first · Synthetic-only · No automatic remediation**
 
