@@ -22,6 +22,7 @@
   const actions = ["v06Ack", "v06Snooze", "v06Resolve", "v06ImpactApply", "v06Label"];
   const show = async (id) => {
     const g = await call(`/api/v06/groups/${encodeURIComponent(id)}`);
+    document.dispatchEvent(new CustomEvent("aiops:group-selected", {detail: {groupId: id}}));
     const p = g.priority || {};
     $("v06Level").textContent = p.level || "—";
     $("v06Level").className = `severity ${/^P[0-4]$/.test(p.level) ? p.level.toLowerCase() : ""}`;

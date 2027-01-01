@@ -34,3 +34,15 @@ benchmark-v06:
 check-v06:
 	python -m pytest -q
 	python -m scripts.benchmark_v06 --seed 606 --repeats 12 --output /tmp/restuaji-v06-benchmark.json
+
+# V0.7 invariant battery, no external services or model downloads.
+benchmark-v07:
+	python -m scripts.benchmark_v07 --output docs/benchmark-v07.json
+
+check-v07:
+	python -m pytest -q
+	python -m scripts.benchmark_v07 --output /tmp/restuaji-v07-benchmark.json
+	node --check app/static/v07.js
+	node --check app/static/v06.js
+	node --check app/static/app.js
+	python -m compileall -q app scripts tests

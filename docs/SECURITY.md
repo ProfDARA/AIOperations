@@ -35,3 +35,9 @@ SQLite stores operator decision reasons and synthetic observations in a named lo
 Safety invariants: automatically determined P0 cannot be downgraded by manual override; P0 is unsnoozable; P0 escalation cancels an existing snooze; correlated-group priority is max individual urgency. Topology hypotheses are always unconfirmed. `GET /api/v06/evaluation` excludes free-form audit notes. Developer/research metrics are not calibrated production guarantees.
 
 See [policy spec](V06_POLICY.md) and [V0.6 API reference](V06_API.md).
+
+---
+
+## V0.7 addendum
+
+Response plans are **evidence-locked synthetic demonstrations**, never production change requests. Demo approvals are unauthenticated. The static action allowlist cannot execute commands; P0/security/integrity signals force read-only diagnostics; stale plans cannot be reused. SQLite audit is not tamper-evident. See [V0.7 threat model](V07_SECURITY.md).

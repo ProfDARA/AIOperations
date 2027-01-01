@@ -1,0 +1,83 @@
+{
+  "name": "V0.7 policy-invariant synthetic scenario battery",
+  "dataset": "author-designed deterministic fictional scenarios",
+  "scenario_count": 12,
+  "passed": 12,
+  "failed": 0,
+  "pass_rate": 1.0,
+  "cases": [
+    {
+      "scenario": "single_source_diagnostics_only",
+      "passed": true,
+      "expected": "diagnostics_only",
+      "observed": "diagnostics_only"
+    },
+    {
+      "scenario": "approval_requires_incident_ack",
+      "passed": true,
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "scenario": "ack_does_not_stale_plan",
+      "passed": true,
+      "expected": "draft",
+      "observed": "draft"
+    },
+    {
+      "scenario": "simulation_pure_dry_run",
+      "passed": true,
+      "expected": "pure_dry_run",
+      "observed": "pure_dry_run"
+    },
+    {
+      "scenario": "terminal_plan_cannot_rerun",
+      "passed": true,
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "scenario": "corroborated_proposal",
+      "passed": true,
+      "expected": "proposed_change",
+      "observed": "proposed_change"
+    },
+    {
+      "scenario": "new_signal_invalidates_plan",
+      "passed": true,
+      "expected": "stale",
+      "observed": "stale"
+    },
+    {
+      "scenario": "resolution_invalidates_plan",
+      "passed": true,
+      "expected": "stale",
+      "observed": "stale"
+    },
+    {
+      "scenario": "p0_has_no_proposed_change",
+      "passed": true,
+      "expected": true,
+      "observed": true
+    },
+    {
+      "scenario": "p0_ack_gate",
+      "passed": true,
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "scenario": "failure_injection_stops_simulation",
+      "passed": true,
+      "expected": "simulation_failed",
+      "observed": "simulation_failed"
+    },
+    {
+      "scenario": "sqlite_plan_recovery",
+      "passed": true,
+      "expected": "draft",
+      "observed": "draft"
+    }
+  ],
+  "caveat": "This is policy conformance on designed cases, not real-incident accuracy, external validation, resilience certification, or MTTR evidence."
+}

@@ -24,3 +24,5 @@ jobs:
       - run: node --check app/static/v06.js
       - run: node --check app/static/app.js
       - run: python -c "import yaml; yaml.safe_load(open('compose.yaml'))"
+      - run: python -m scripts.benchmark_v07 --output /tmp/benchmark-v07.json
+      - run: node --check app/static/v07.js

@@ -1,12 +1,50 @@
-# 🦎 RESTUAJI AIOPS V0.6 — Incident Correlation & Intelligence Lab
+# 🦎 RESTUAJI AIOPS V0.7 — Incident Response Copilot Lab
 
 **SRE × Machine Learning × Incident Response × AI Research.**
 
-> **Untuk pemula:** proyek ini seperti **ruang kontrol lalu lintas insiden**. Telemetry menunjukkan sesuatu yang rusak; RCA memberi dugaan penyebab; Priority Engine memberi urutan pekerjaan; **V0.6 mengelompokkan alarm berulang dan menemukan insiden terkait antarlayanan**. Semua datanya **fiktif**, di laptop sendiri. **Tidak bisa** mengendalikan server kantor.
+> **Untuk pemula:** proyek ini seperti **ruang kontrol lalu lintas insiden**. Telemetry menunjukkan sesuatu yang rusak; RCA memberi dugaan penyebab; Priority Engine memberi urutan pekerjaan; **V0.6 mengelompokkan alarm berulang dan menemukan insiden terkait antarlayanan**; **V0.7 menyusun rencana respons berbasis bukti, approval demo dan simulasi yang tidak menyentuh server**. Semua datanya **fiktif**, di laptop sendiri. **Tidak bisa** mengendalikan server kantor.
 
-**Portfolio pitch (EN):** A local-first, reproducible AIOps sandbox combining synthetic observability, an Isolation Forest detector, multi-source evidence-locked root-cause ranking, explainable impact-aware P0–P4 triage, and a V0.6 multi-service signal correlation fabric with alert deduplication, dependency-graph hypotheses, SQLite audit/recovery, operator lifecycle controls, structured feedback export, and deterministic evaluation.
+**Portfolio pitch (EN):** A local-first, reproducible AIOps sandbox combining synthetic observability, an Isolation Forest detector, multi-source evidence-locked root-cause ranking, explainable impact-aware P0–P4 triage, and a V0.6 multi-service signal correlation fabric with alert deduplication, dependency-graph hypotheses, SQLite audit/recovery, operator lifecycle controls, structured feedback export, deterministic evaluation, **and a V0.7 evidence-locked, operator-reviewed response-planning dry-run copilot with Markdown postmortems**.
+
+[**🦆 Tutorial V0.7 untuk pemula**](docs/V07_TUTORIAL.md) · [Arsitektur V0.7 + flowchart](docs/V07_ARCHITECTURE.md) · [API V0.7](docs/V07_API.md) · [Keamanan V0.7](docs/V07_SECURITY.md) · [Tes dan keterbatasan](docs/V07_TESTS.md) · [Verifikasi rilis](docs/RELEASE_V07.md)
 
 [**Panduan V0.6 untuk pemula**](docs/V06_TUTORIAL.md) · [Panduan dasar observability](docs/BEGINNER_GUIDE.md) · [API V0.6](docs/V06_API.md) · [Rule dan kebijakan](docs/V06_POLICY.md) · [Metodologi benchmark](docs/V06_BENCHMARK.md) · [Keamanan](docs/SECURITY.md) · [Peta kode](docs/CODE_WALKTHROUGH.md) · [Arsitektur lengkap](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Verifikasi rilis](docs/RELEASE_V06.md)
+
+## 🔥 V0.7: apa yang benar-benar baru?
+
+| Fitur | Fungsi | Batas tegas |
+|---|---|---|
+| Evidence-locked plans | SHA-256 checksum dari evidence, priority, status, RCA, dan konteks dampak | Hash bukan bukti kausal atau tanda tangan digital |
+| Operator-reviewed plans | ACK dahulu, alasan wajib, P0 butuh risk acknowledgment | Approval **tidak** memverifikasi identitas atau RBAC |
+| Safe recommendations | Satu sumber → diagnostik; topology corroborated → boleh ada **review proposal** | P0/risiko keamanan/data → **diagnostik saja**; tidak ada executor |
+| Stale-plan safety | Alarm baru, perubahan prioritas atau resolusi menghanguskan plan lama | Harus membuat plan baru |
+| Failure injection | Simulasi langkah gagal dan skip langkah berikutnya | Tidak pernah menjalankan command/rollback sebenarnya |
+| Postmortem Markdown | Draft dari bukti + timeline + audit + ketidakpastian | Bukan laporan insiden production atau recovery verified |
+| Persistence & metrics | Tabel SQLite `copilot_plans`/`copilot_audit`, metric bounded | Bukan tamper-evident audit store |
+| Safety battery | 12 kasus deterministic, ditambah regresi pytest | **Bukan** benchmark akurasi RCA production |
+
+### Flowchart singkat V0.7 (mudah dibaca)
+
+```mermaid
+flowchart TD
+    A["V0.6 synthetic incident group"] --> B["Prepare evidence-locked plan"]
+    B --> C{"RCA two-service corroborated?"}
+    C -->|No| D["Only diagnostic steps"]
+    C -->|Yes| E{"P0 / security / data-integrity risk?"}
+    E -->|Yes| D
+    E -->|No| F["Diagnostics + non-executable review proposal"]
+    D --> G["Draft"]
+    F --> G
+    G --> H["Operator ACK and demo approval"]
+    H --> I{"Evidence / priority unchanged?"}
+    I -->|No| J["STALE: replan"]
+    I -->|Yes| K["Pure dry-run simulation"]
+    K --> L["SQLite audit + Markdown postmortem DRAFT"]
+```
+
+**Mencoba GUI:** `docker compose up -d --build` → `http://localhost:8000` → injeksikan skenario V0.6 → pilih grup → scroll ke **V0.7 · Response Copilot** → **Create response plan** → ACK di panel V0.6 → **Approve dry-run** → pilih failure injection → **Run pure simulation** → unduh postmortem. Tidak ada perintah yang dikirim ke infra mana pun.
+
+**Bukti V0.7:** `python -m pytest -q` dan `python -m scripts.benchmark_v07`. Hasil kebijakan synthetic **12/12** pada authored fixtures; angka itu **bukan** efektivitas insiden di dunia nyata.
 
 ## ✨ Apa yang baru di V0.6?
 

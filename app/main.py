@@ -12,13 +12,14 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ConfigDict, StrictInt, StrictBool
 
 from .engine import SCENARIOS, TelemetryEngine
 from .correlation import CorrelationEngine, SyntheticSignal
 from .demo_v06 import DEMO_SCENARIOS, inject_scenario
+from .copilot import CopilotEngine, CopilotConflict
 from .slm import summarize as summarize_slm
 
 ROOT = Path(__file__).resolve().parent
@@ -73,6 +74,18 @@ class _Feedback(_Reason):
     outcome: Literal["true_positive", "false_positive", "unknown"]
     root_service: Literal["frontend", "gateway", "payments", "catalog", "database"] | None = None
 
+class _V07Approval(BaseModel):
+    """Local operator acknowledgment only; not authenticated production approval."""
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(min_length=10, max_length=300)
+    risk_acknowledged: StrictBool = False
+
+
+class _V07Simulation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fail_step: str | None = Field(default=None, min_length=5, max_length=20)
+
+
 class _Impact(BaseModel):
     model_config = ConfigDict(extra="forbid")
     environment: Literal["sandbox", "development", "staging", "production"] | None = None
@@ -89,6 +102,8 @@ def create_app(engine: TelemetryEngine | None = None, *, start_loop: bool = True
     instance = engine or TelemetryEngine(log_file=os.getenv("AIOPS_LOG_FILE", "/var/aiops/events.log"))
     # Separate V0.6 correlation lab preserves all V0.5 API/behavior.
     correlator = fabric if fabric is not None else CorrelationEngine(db_path=os.getenv("AIOPS_V06_DB") or None)
+
+    copilot = CopilotEngine(correlator)  # Same incident lock and optional local SQLite ledger.
 
     # Timer = generator telemetri 5 detik; bukan background worker infra production.
     async def background() -> None:
@@ -107,7 +122,7 @@ def create_app(engine: TelemetryEngine | None = None, *, start_loop: bool = True
                 with suppress(asyncio.CancelledError):
                     await task
 
-    app = FastAPI(title="Restuaji AIOps Demo", version="0.6.0", lifespan=lifespan)
+    app = FastAPI(title="Restuaji AIOps Demo", version="0.7.0", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 
     @app.get("/", include_in_schema=False)
@@ -120,7 +135,7 @@ def create_app(engine: TelemetryEngine | None = None, *, start_loop: bool = True
 
     @app.get("/metrics", include_in_schema=False)
     def metrics():
-        return Response(content=instance.metrics() + correlator.prometheus(), media_type="text/plain; version=0.0.4; charset=utf-8")
+        return Response(content=instance.metrics() + correlator.prometheus() + copilot.prometheus(), media_type="text/plain; version=0.0.4; charset=utf-8")
 
     @app.get("/api/overview")
     def overview():
@@ -312,6 +327,66 @@ def create_app(engine: TelemetryEngine | None = None, *, start_loop: bool = True
     def correlation_feedback(group_id: str, payload: _Feedback):
         return mutate_or_404(correlator.feedback, group_id, payload.outcome,
                              payload.root_service, payload.reason)
+
+    # ── V0.7: frozen-evidence response plans + pure dry-run simulator ─────
+    # All endpoints operate ONLY on the V0.6 fictional group IDs.
+    # There is intentionally no endpoint for shell/kubectl/cloud execution.
+    def v07_result(callback, *args, **kwargs):
+        try:
+            return callback(*args, **kwargs)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except CopilotConflict as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/api/v07/policy")
+    def copilot_policy():
+        return {"mode": "synthetic_dry_run_only", "auth": "none-local-demo",
+                "requires_ack": True, "p0_requires_risk_acknowledgment": True,
+                "no_real_execution": True, "stale_on_evidence_change": True,
+                "allowed_diagnostic_actions": ["scope", "topology", "runbook", "validate"],
+                "limits": ["No production credentials, RBAC, remote connectors, or shell commands",
+                           "Operator approval here is unverified demo acknowledgment",
+                           "Simulation success does not mean service recovery"]}
+
+    @app.get("/api/v07/stats")
+    def copilot_stats():
+        return copilot.stats()
+
+    @app.get("/api/v07/plans")
+    def copilot_plans(group_id: str | None = Query(default=None, max_length=80)):
+        return copilot.list(group_id)
+
+    @app.get("/api/v07/audit")
+    def copilot_audit(limit: int = Query(default=30, ge=1, le=100)):
+        return copilot.audit(limit)
+
+    @app.post("/api/v07/groups/{group_id}/plans")
+    def copilot_prepare(group_id: str):
+        return v07_result(copilot.prepare, group_id)
+
+    @app.get("/api/v07/plans/{plan_id}")
+    def copilot_detail(plan_id: str):
+        return v07_result(copilot.get, plan_id)
+
+    @app.post("/api/v07/plans/{plan_id}/approve")
+    def copilot_approve(plan_id: str, payload: _V07Approval):
+        return v07_result(copilot.approve, plan_id, reason=payload.reason,
+                          risk_acknowledged=payload.risk_acknowledged)
+
+    @app.post("/api/v07/plans/{plan_id}/simulate")
+    def copilot_simulate(plan_id: str, payload: _V07Simulation):
+        return v07_result(copilot.simulate, plan_id, fail_step=payload.fail_step)
+
+    @app.get("/api/v07/groups/{group_id}/postmortem.md")
+    def copilot_postmortem(group_id: str):
+        report = v07_result(copilot.postmortem, group_id)
+        # Attachment header is fixed: no untrusted user/group values in filename.
+        return PlainTextResponse(report, media_type="text/markdown; charset=utf-8",
+                                 headers={"Content-Disposition": "attachment; filename=synthetic-postmortem.md",
+                                          "X-Content-Type-Options": "nosniff"})
 
     return app
 

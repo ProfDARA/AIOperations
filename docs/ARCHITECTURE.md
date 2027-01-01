@@ -169,3 +169,9 @@ flowchart TD
 A P0 safeguard is checked both at snooze and recalculation. Manual overrides preserve the calculated `auto_level`, and cannot reduce an automatically computed P0. Human feedback is exported as compact structured rows with no free-form notes and no automatic retraining.
 
 Read [V0.6 tutorial](V06_TUTORIAL.md), [exact rule specification](V06_POLICY.md), [API reference](V06_API.md), [evaluation](V06_BENCHMARK.md).
+
+---
+
+## V0.7 addendum — safe Response Copilot
+
+V0.7 adds a **separate** deterministic plan state machine to the V0.6 synthetic correlation fabric. Its SHA-256 evidence fingerprint blocks stale approvals when signals, impact, priority, incident state or RCA change; ACK is checked at approval. Root uncertainty and P0/security/integrity risks force diagnostic-only plans. No arbitrary command execution is possible. See [full V0.7 flowchart and state diagram](V07_ARCHITECTURE.md), [API](V07_API.md) and [security](V07_SECURITY.md).

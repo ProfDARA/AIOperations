@@ -65,3 +65,16 @@
 .v06-docs{margin-top:16px}
 @media(max-width:900px){.v06-scenarios{grid-template-columns:repeat(2,1fr)}.v06-stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:550px){.v06-scenarios{grid-template-columns:1fr}.v06-actions{grid-template-columns:1fr}.v06-hero{padding:16px}}
+
+/* V0.7: same visual system as V0.6, with clearer button/field separation. */
+.v07-hero { border-color: #547a6e; }
+.v07-columns { margin-top: 16px; }
+.v07-hero .panel { min-width: 0; }
+.v07-hero input:not([type="checkbox"]), .v07-hero select {
+  display: block; width: 100%; margin: 6px 0 12px; max-width: 100%;
+}
+.v07-hero .v07-check { display: flex; gap: 9px; align-items: center; margin: 8px 0 12px; }
+.v07-hero .v07-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.v07-hero .v07-actions button { flex: 1 1 150px; }
+.v07-hero .compact-list { overflow-wrap: anywhere; }
+.v07-hero .note { overflow-wrap: anywhere; }

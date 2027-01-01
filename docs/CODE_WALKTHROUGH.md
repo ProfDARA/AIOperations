@@ -134,3 +134,9 @@ POST /api/v06/demo/database_cascade
 ```
 
 Step-by-step noob guide: [V06_TUTORIAL.md](V06_TUTORIAL.md).
+
+---
+
+## V0.7 source walkthrough
+
+The core is `app/copilot.py`: `evidence_digest()` hashes risk-relevant V0.6 group state, `_steps()` generates evidence-linked allowlisted descriptions, `CopilotEngine.prepare()` makes a draft, `_refresh()` rejects stale snapshots, `approve()` checks ACK/P0 acknowledgment, `simulate()` produces **only mock results**, and `postmortem()` writes a bounded Markdown DRAFT. `app/main.py` routes `/api/v07/*`; `app/static/v07.js` listens for V0.6 group selection events. The existing V0.3–V0.6 code remains in place. See [V0.7 component map](V07_ARCHITECTURE.md) and [API examples](V07_API.md).

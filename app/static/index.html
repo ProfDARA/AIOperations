@@ -9,7 +9,7 @@
 <body>
   <main class="container">
     <header class="head">
-      <div><p class="eyebrow">RESTUAJI INTELLIGENCE / LAB 01</p><h1>Incident Intelligence <span>Engine</span></h1><p class="sub">Local-first AIOps · Evidence fusion · Correlation fabric · Deduplication · Explainable P0–P4 priority</p></div>
+      <div><p class="eyebrow">RESTUAJI INTELLIGENCE / LAB 01</p><h1>Incident Intelligence <span>Engine</span></h1><p class="sub">Local-first AIOps · Evidence fusion · Correlation fabric · Deduplication · Explainable P0–P4 priority · Dry-run Response Copilot</p></div>
       <div class="badge">◉ SANDBOX ONLY</div>
     </header>
     <!-- Diagram mini ini sengaja tanpa JS/library eksternal: tetap bisa dibaca saat API belum siap. -->
@@ -25,6 +25,7 @@
         <li><strong>6 · Offline runbooks</strong><small>TF-IDF search with file citations</small></li>
         <li><strong>7 · Local SLM (optional)</strong><small>Read-only summary with valid evidence IDs</small></li>
         <li><strong>8 · V0.6 Signal Fabric</strong><small>Group correlated alerts, dedup storms, operator feedback + SQLite audit</small></li>
+        <li><strong>9 · V0.7 Response Copilot</strong><small>Evidence-locked plans → operator ACK → demo approval → dry-run → postmortem</small></li>
       </ol>
       <p class="note">Jalur observability: <code>/metrics → Prometheus → Grafana</code> dan <code>JSONL → Alloy → Loki → Grafana</code>. SLM lokal <em>opsional</em>, hanya menyusun laporan dari bukti dan runbook. Tidak ada aksi otomatis.</p>
     </details>
@@ -95,6 +96,60 @@
       <p class="helper"><strong>Naive grouping pairwise F1:</strong> <span id="v06Baseline">—</span> · <strong>V0.6:</strong> <span id="v06Benchmark">—</span>. Dataset: <span id="v06BenchCount">—</span> synthetic alert firings (fixed seed). Pairwise F1 checks whether two firings belong to the same episode; it does <strong>not</strong> measure RCA accuracy.</p>
       <p class="note">Known failure: signals with missing correlation keys can be split across groups. Benchmark is author-built and may favor these design rules.</p>
     </details>
+    <!-- V0.7 is intentionally a SEPARATE sandbox. No network/cloud executor. -->
+    <section class="v06-hero v07-hero" aria-label="V0.7 incident response copilot">
+      <div class="panelhead"><h2>V0.7 · Response Copilot</h2><span class="pill">DRY-RUN ONLY · NO EXECUTOR</span></div>
+      <p class="helper">Select a V0.6 incident above. Plans cite observed signal IDs. <strong>Acknowledge</strong> the incident before approving a plan. Evidence changes invalidate old approvals. Simulated success ≠ real recovery.</p>
+      <div class="v06-stats">
+        <div><small>CREATED PLANS</small><b id="v07Total">0</b></div>
+        <div><small>APPROVED</small><b id="v07Approved">0</b></div>
+        <div><small>STALE / REPLAN</small><b id="v07Stale">0</b></div>
+        <div><small>SIMULATED</small><b id="v07Simulated">0</b></div>
+      </div>
+      <div class="columns v07-columns">
+        <article class="panel">
+          <h3>Evidence-locked plan</h3>
+          <p id="v07Current" class="note">Select a V0.6 correlation group first.</p>
+          <button id="v07Create" disabled>Create response plan</button>
+          <h4>Plan history (latest first)</h4>
+          <div id="v07Plans" class="incidentlist">No plans yet.</div>
+          <p id="v07PlanInfo" class="helper">Only fixed, allowlisted action descriptions.</p>
+          <ul id="v07Steps" class="compact-list evidence-list"></ul>
+          <h4>Runbook references</h4>
+          <ul id="v07Citations" class="compact-list"></ul>
+        </article>
+        <article class="panel">
+          <h3>Human review &amp; failure injection</h3>
+          <label>Demo approval reason (10–300 characters)
+            <input id="v07Reason" minlength="10" maxlength="300" value="Reviewed synthetic evidence and dry-run scope">
+          </label>
+          <label class="v07-check"><input type="checkbox" id="v07Risk"> I acknowledge P0 risk (sandbox only)</label>
+          <div class="v07-actions">
+            <button id="v07Approve" disabled>Approve dry-run</button>
+            <button id="v07Simulate" disabled>Run pure simulation</button>
+          </div>
+          <label>Inject failure at step (optional)
+            <select id="v07FailStep"><option value="">No injection</option></select>
+          </label>
+          <p id="v07Status" class="note" role="status">No plan selected. Approval does not establish identity or permissions.</p>
+          <h4>Simulation results</h4>
+          <ul id="v07Results" class="compact-list"></ul>
+          <h4>Evidence-based postmortem</h4>
+          <a id="v07Postmortem" href="#" download="synthetic-postmortem.md">Download Markdown draft</a>
+          <p class="note">A report is a <strong>draft</strong>, not verified root cause or validated recovery. <a href="/api/v07/policy" target="_blank" rel="noopener">Read safety policy</a>.</p>
+        </article>
+      </div>
+      <details class="help-panel"><summary>🦆 V0.7 mini flowchart — what happens when I click?</summary>
+        <ol class="pipeline">
+          <li><strong>1 · Select incident</strong><small>V0.6 synthetic group + evidence IDs</small></li>
+          <li><strong>2 · Prepare</strong><small>Allowlisted steps + SHA-256 evidence snapshot</small></li>
+          <li><strong>3 · ACK &amp; approve</strong><small>Local demo operator, no real authorization</small></li>
+          <li><strong>4 · Check freshness</strong><small>Reject old plans if priority, evidence, or state changed</small></li>
+          <li><strong>5 · Simulate</strong><small>Mock results, optional injected failure, zero external effects</small></li>
+          <li><strong>6 · Postmortem</strong><small>Export bounded evidence-backed Markdown draft</small></li>
+        </ol>
+      </details>
+    </section>
     <section class="metrics" aria-label="live telemetry">
       <div class="tile"><span>CPU UTILIZATION</span><b id="cpu">—</b><small>percent</small></div>
       <div class="tile"><span>MEMORY</span><b id="memory">—</b><small>percent</small></div>
@@ -192,9 +247,10 @@
       </div>
       <p class="note" id="benchInfo">Read-only evaluation artifact, see docs/BENCHMARK_V04.md.</p>
     </section>
-    <footer>RESTUAJI AIOPS V0.6 · SYNTHETIC DATA · NO AUTO-REMEDIATION · <a href="/docs" target="_blank" rel="noopener">API DOCS</a></footer>
+    <footer>RESTUAJI AIOPS V0.7 · SYNTHETIC DATA · NO AUTO-REMEDIATION · <a href="/docs" target="_blank" rel="noopener">API DOCS</a></footer>
   </main>
   <script src="/static/app.js"></script>
   <script src="/static/v06.js"></script>
+  <script src="/static/v07.js"></script>
 </body>
 </html>
