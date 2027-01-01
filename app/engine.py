@@ -1,4 +1,4 @@
-"""Engine simulasi: buat metrik/event PALSU, lakukan deteksi, simpan insiden.
+"""Engine simulasi: metrik + events + logs + deployment PALSU.
 
 Urutan utama: inject() -> tick() -> _sample() -> detector.score() ->
 rca.investigate(). Lihat docs/CODE_WALKTHROUGH.md untuk penjelasan pemula.
@@ -17,6 +17,7 @@ from prometheus_client import CollectorRegistry, Gauge, generate_latest
 
 from .detection import AnomalyDetector
 from .rca import investigate
+from .retrieval import RunbookIndex
 
 # Daftar putih skenario. Input API tidak bisa menjalankan command arbitrary.
 SCENARIOS = ("healthy", "external_secret", "oomkill", "crashloop", "network_timeout")
@@ -25,6 +26,15 @@ BASE = {"cpu_pct": 25.0, "memory_pct": 45.0, "error_rate": 0.006, "latency_ms": 
         "ready_pods": 5.0, "restart_delta": 0.0, "secret_ready": 1.0}
 
 # Template event fiktif. Reason string sengaja eksplisit untuk demo, bukan real RCA benchmark.
+# Sample application log templates are independent of Kubernetes event reasons.
+# No sensitive or production data is collected in this sandbox.
+APP_LOGS = {
+    "external_secret": ("ERROR", "Failed to refresh secret: secret store provider unavailable"),
+    "oomkill": ("ERROR", "Out of memory: heap exhausted during request processing"),
+    "crashloop": ("ERROR", "Startup failed: required application config was not loaded"),
+    "network_timeout": ("ERROR", "Upstream timeout: connection timed out while calling backend"),
+}
+
 EVENTS = {
     "external_secret": ("Warning", "UpdateFailed", 'error processing spec.dataFrom[0].extract: ClusterSecretStore "demo-secret-store" is not ready'),
     "oomkill": ("Warning", "OOMKilled", "Container terminated: memory limit exceeded"),
@@ -46,6 +56,9 @@ class TelemetryEngine:
         # Batas deque mencegah histori demo tumbuh tanpa batas.
         self.history: deque[dict] = deque(maxlen=180)
         self.events: deque[dict] = deque(maxlen=250)
+        self.logs: deque[dict] = deque(maxlen=250)
+        self.deployments: deque[dict] = deque(maxlen=80)
+        self.retriever = RunbookIndex()
         self.incidents: deque[dict] = deque(maxlen=50)
         self.scenario = "healthy"
         self.window_ticks = window_ticks
@@ -89,13 +102,33 @@ class TelemetryEngine:
     def _log(self, level: str, reason: str, message: str, incident_id: str | None = None) -> dict:
         """Simpan event di RAM dan, bila aktif, append satu baris JSONL untuk Alloy."""
         entry = {"timestamp": self._now(), "level": level, "reason": reason, "message": message,
-                 "service": "demo-app", "namespace": "sandbox", "incident_id": incident_id}
+                 "service": "demo-app", "namespace": "sandbox", "incident_id": incident_id,
+                 "source": "k8s_event"}
         self.events.append(entry)
         if self.log_file:
             self.log_file.parent.mkdir(parents=True, exist_ok=True)
             with self.log_file.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
         return entry
+
+    def _app_log(self, level: str, message: str, incident_id: str | None = None) -> dict:
+        """Write an application log that Alloy can collect, separate from K8s events."""
+        entry = {"timestamp": self._now(), "level": level, "message": message,
+                 "service": "demo-app", "namespace": "sandbox", "source": "app_log",
+                 "incident_id": incident_id}
+        self.logs.append(entry)
+        if self.log_file:
+            self.log_file.parent.mkdir(parents=True, exist_ok=True)
+            with self.log_file.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        return entry
+
+    def _deployment(self, incident_id: str, action: str, version: str) -> dict:
+        """Record a synthetic rollout marker. Temporal co-occurrence != causation."""
+        change = {"timestamp": self._now(), "action": action, "version": version,
+                  "service": "demo-app", "incident_id": incident_id}
+        self.deployments.append(change)
+        return change
 
     def tick(self) -> dict:
         """Satu putaran: sample -> detect -> export -> correlate -> update incident.
@@ -124,13 +157,22 @@ class TelemetryEngine:
                     self._log(level, reason, message, self.active_id)
                 # Korelasi sederhana: hubungkan event melalui incident_id yang sama.
                 related_events = [e for e in self.events if e["incident_id"] == self.active_id]
-                assessment = investigate(m, related_events, detection)
+                related_logs = [entry for entry in self.logs if entry["incident_id"] == self.active_id]
+                related_deployments = [entry for entry in self.deployments if entry["incident_id"] == self.active_id]
+                assessment = investigate(m, related_events, detection, logs=related_logs,
+                                         deployments=related_deployments, retriever=self.retriever)
                 current = next((item for item in self.incidents if item["id"] == self.active_id), None)
                 if current is not None:
-                    current.update(latest=sample, assessment=assessment, events=related_events[-20:])
+                    # Every timeline entry has a source tag. Displayed in the new GUI.
+                    timeline = sorted([*related_events, *related_logs, *related_deployments],
+                                      key=lambda entry: entry["timestamp"])
+                    current.update(latest=sample, assessment=assessment, events=related_events[-20:],
+                                   logs=related_logs[-20:], deployments=related_deployments[-10:],
+                                   timeline=timeline[-40:])
                 self.ticks_left -= 1
             elif self.tick_count % 6 == 0:
                 self._log("INFO", "Heartbeat", "Synthetic workload healthy")
+                self._app_log("INFO", "Health probe successful")
             return sample
 
     def inject(self, scenario: str) -> dict:
@@ -143,9 +185,14 @@ class TelemetryEngine:
             self.ticks_left = self.window_ticks if self.active_id else 0
             if self.active_id:
                 self.incidents.appendleft({"id": self.active_id, "started_at": self._now(),
-                                           # Label untuk benchmark, tidak masuk model deteksi/RCA.
-                                           "scenario_label_for_evaluation_only": scenario,
-                                           "latest": {}, "assessment": {}, "events": []})
+                                           "latest": {}, "assessment": {}, "events": [],
+                                           "logs": [], "deployments": [], "timeline": []})
+                # Generate distinct observability sources. Crashloop has a recent
+                # rollout; external_secret gets a distractor unrelated rollout.
+                level, message = APP_LOGS[scenario]
+                self._app_log(level, message, self.active_id)
+                if scenario in ("crashloop", "external_secret"):
+                    self._deployment(self.active_id, "rolling_update", "demo-app-1.4.2")
             snapshot = self.tick()
             return {"scenario": self.scenario, "incident_id": self.active_id, "latest": snapshot}
 

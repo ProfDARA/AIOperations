@@ -41,12 +41,21 @@ async function renderIncident(id) {
   el("investigationStatus").textContent = assessment.status.toUpperCase();
   el("hypothesis").textContent = primary?.title || "Unknown";
   el("why").textContent = primary?.why || assessment.note;
-  el("confidence").textContent = primary ? `Heuristic ranking score: ${Math.round(primary.confidence * 100)}% (NOT calibrated probability) · ${incident.events.length} evidence events` : "";
-  const runbook = el("runbook");
-  runbook.replaceChildren();
-  (assessment.runbook || []).forEach(item => {
-    const li = document.createElement("li"); li.textContent = item; runbook.appendChild(li);
-  });
+  el("confidence").textContent = primary ? `Heuristic score: ${Number(primary.score || 0).toFixed(2)} (NOT a probability) · ${(assessment.evidence || []).length} evidence records` : "";
+  // Keep all potentially untrusted text as textContent; never inject innerHTML.
+  const fillList = (container, lines) => {
+    container.replaceChildren();
+    lines.forEach(line => {const li = document.createElement("li"); li.textContent = line; container.appendChild(li);});
+  };
+  fillList(el("hypotheses"), (assessment.hypotheses || []).map((h, i) =>
+    `#${i+1} ${h.title} · score ${Number(h.score).toFixed(2)} · ${h.sources.join("+") || "no corroboration"} · [${h.evidence_ids.join(", ")}]`));
+  fillList(el("evidence"), (assessment.evidence || []).map(e =>
+    `[${e.id}] ${e.source}: ${e.field ? `${e.field}=${e.value}` : (e.reason ? `${e.reason}: ` : "") + (e.message || e.action || "")}`));
+  fillList(el("runbookMatches"), (assessment.runbook_matches || []).map(m =>
+    `${m.title} · TF-IDF ${Number(m.score).toFixed(3)} · ${m.citation}`));
+  fillList(el("runbook"), assessment.runbook || []);
+  fillList(el("timeline"), (incident.timeline || []).map(e =>
+    `${e.timestamp || "unknown time"} · ${e.source || "deployment"} · ${e.reason || e.action || e.message || "event"}`));
   el("summarize").disabled = false;
 }
 // Polling tiap 5 detik: sinkronisasi data terbaru tanpa reload halaman.
@@ -89,7 +98,8 @@ document.querySelectorAll("[data-scenario]").forEach(button => button.addEventLi
       el("investigationStatus").textContent = "IDLE";
       el("hypothesis").textContent = "Waiting for next incident";
       el("why").textContent = "All changes remain in the simulated environment.";
-      el("runbook").replaceChildren();
+      ["runbook", "hypotheses", "evidence", "runbookMatches", "timeline"].forEach(id => el(id).replaceChildren());
+      el("confidence").textContent = "";
       el("summarize").disabled = true;
     }
     await refresh();
@@ -102,8 +112,26 @@ el("summarize").addEventListener("click", async () => {
   el("summary").textContent = "Requesting incident summary...";
   try {
     const result = await json(`/api/incidents/${encodeURIComponent(selectedIncident)}/summarize`, {method:"POST"});
-    el("summary").textContent = `[${result.mode}] ${result.summary}`;
+    el("summary").textContent = `[${result.mode}] ${result.summary}\nEvidence: ${(result.evidence_ids || []).join(", ") || "none"}\nUncertainty: ${result.uncertainty || "not provided"}\nHuman verification: ${result.verification || "not provided"}`;
   } catch (e) { el("summary").textContent = `Summary unavailable: ${e.message}`; }
 });
 refresh();
 setInterval(refresh, 5000);
+
+// Portfolio benchmark widget reads a frozen JSON artifact, never fits/evaluates
+// the model every 5 seconds. Percentages describe only synthetic stress cases.
+async function loadBenchmark() {
+  try {
+    const b = await json("/api/benchmark");
+    for (const [id, bar, value] of [
+      ["benchLegacy", "barLegacy", b.legacy_top1_overall],
+      ["benchNew", "barNew", b.v04_top1_overall],
+      ["benchUnknown", "barUnknown", b.unknown_abstention_rate]
+    ]) {
+      el(id).textContent = `${(Number(value)*100).toFixed(1)}%`;
+      el(bar).style.width = `${Math.max(0, Math.min(100, Number(value)*100))}%`;
+    }
+    el("benchInfo").textContent = `${b.known_cases} known + ${b.unknown_cases} unknown cases · ${b.conditions.length} perturbations · seed ${b.seed} · author-built synthetic, NOT real-world validation.`;
+  } catch (err) { el("benchInfo").textContent = `Benchmark artifact unavailable: ${err.message}`; }
+}
+loadBenchmark();

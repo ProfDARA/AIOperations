@@ -9,21 +9,22 @@
 <body>
   <main class="container">
     <header class="head">
-      <div><p class="eyebrow">RESTUAJI INTELLIGENCE / LAB 01</p><h1>Incident Intelligence <span>Engine</span></h1><p class="sub">Local-first AIOps sandbox · Synthetic Kubernetes incidents · Evidence-backed RCA</p></div>
-      <div class="badge">SANDBOX ONLY</div>
+      <div><p class="eyebrow">RESTUAJI INTELLIGENCE / LAB 01</p><h1>Incident Intelligence <span>Engine</span></h1><p class="sub">Local-first AIOps · Four-source evidence fusion · Offline runbooks · Optional local SLM</p></div>
+      <div class="badge">◉ SANDBOX ONLY</div>
     </header>
     <!-- Diagram mini ini sengaja tanpa JS/library eksternal: tetap bisa dibaca saat API belum siap. -->
     <details class="help-panel">
-      <summary>How it works — flowchart untuk pemula (klik untuk buka)</summary>
+      <summary>🧭 How it works — flowchart untuk pemula (klik untuk buka)</summary>
       <p class="helper">Setiap tombol hanya mengubah <strong>data simulasi</strong>. Tidak ada akses cluster atau remediasi otomatis.</p>
       <ol class="pipeline" aria-label="Alur sistem AIOps">
         <li><strong>1 · Klik insiden</strong><small>Browser POST /api/demo</small></li>
-        <li><strong>2 · Simulator</strong><small>Metrik + event palsu</small></li>
-        <li><strong>3 · AI detector</strong><small>Isolation Forest memberi sinyal anomali</small></li>
-        <li><strong>4 · RCA berbasis bukti</strong><small>Hubungkan event + metrik</small></li>
-        <li><strong>5 · Hasil investigasi</strong><small>Hipotesis + evidence + runbook</small></li>
+        <li><strong>2 · Four data sources</strong><small>Metrics + events + app logs + deployments</small></li>
+        <li><strong>3 · ML detector</strong><small>Isolation Forest flags unusual metrics</small></li>
+        <li><strong>4 · Evidence fusion</strong><small>Rank hypotheses; require independent sources</small></li>
+        <li><strong>5 · Offline runbooks</strong><small>TF-IDF search with file citations</small></li>
+        <li><strong>6 · Optional local SLM</strong><small>Read-only summary with valid evidence IDs</small></li>
       </ol>
-      <p class="note">Jalur observability: <code>/metrics → Prometheus → Grafana</code> dan <code>JSONL → Alloy → Loki → Grafana</code>. SLM lokal <em>opsional</em>, hanya meringkas hasil RCA.</p>
+      <p class="note">Jalur observability: <code>/metrics → Prometheus → Grafana</code> dan <code>JSONL → Alloy → Loki → Grafana</code>. SLM lokal <em>opsional</em>, hanya menyusun laporan dari bukti dan runbook. Tidak ada aksi otomatis.</p>
     </details>
     <section class="metrics" aria-label="live telemetry">
       <div class="tile"><span>CPU UTILIZATION</span><b id="cpu">—</b><small>percent</small></div>
@@ -56,12 +57,27 @@
       <article class="panel"><div class="panelhead"><h2>Incident ledger</h2><span class="pill">LAST 50</span></div><div id="incidents" class="incidentlist">No incidents yet.</div></article>
       <article class="panel"><div class="panelhead"><h2>Evidence-based investigation</h2><span id="investigationStatus" class="pill">IDLE</span></div>
         <h3 id="hypothesis">Inject an incident</h3><p id="why" class="helper">The investigator combines telemetry signals with event evidence; it does not read the ground-truth scenario label.</p>
-        <p class="tiny" id="confidence"></p><h4>Suggested verification</h4><ol id="runbook" class="runbook"></ol>
+        <p class="tiny" id="confidence"></p>
+        <h4>Ranked hypotheses</h4><ol id="hypotheses" class="compact-list"></ol>
+        <h4>Evidence ledger · source IDs</h4><ul id="evidence" class="compact-list evidence-list"></ul>
+        <h4>Runbook matches · document citations</h4><ul id="runbookMatches" class="compact-list"></ul>
+        <h4>Suggested verification (human only)</h4><ol id="runbook" class="runbook"></ol>
+        <h4>Incident timeline</h4><ul id="timeline" class="compact-list"></ul>
         <button class="secondary" id="summarize" disabled>Summarize with local SLM (optional)</button>
         <p id="summary" class="helper"></p>
       </article>
     </section>
-    <footer>RESTUAJI AIOPS V0.3 · SYNTHETIC DATA · NO AUTO-REMEDIATION · <a href="/docs" target="_blank" rel="noopener">API DOCS</a></footer>
+    <section class="panel bench-panel" aria-label="Synthetic development benchmark">
+      <div class="panelhead"><h2>Development stress benchmark</h2><span class="pill">SYNTHETIC ONLY</span></div>
+      <p class="helper">Frozen author-built cases; not production performance. Shows legacy V0.3 vs multi-source V0.4 on the exact same stress suite.</p>
+      <div class="bench-grid">
+        <div><small>Legacy RCA Top-1</small><strong id="benchLegacy">—</strong><div class="bar-track"><div id="barLegacy" class="bar-fill legacy"></div></div></div>
+        <div><small>Multi-source RCA Top-1</small><strong id="benchNew">—</strong><div class="bar-track"><div id="barNew" class="bar-fill"></div></div></div>
+        <div><small>Unknown-case abstention</small><strong id="benchUnknown">—</strong><div class="bar-track"><div id="barUnknown" class="bar-fill"></div></div></div>
+      </div>
+      <p class="note" id="benchInfo">Read-only evaluation artifact, see docs/BENCHMARK_V04.md.</p>
+    </section>
+    <footer>RESTUAJI AIOPS V0.4 · SYNTHETIC DATA · NO AUTO-REMEDIATION · <a href="/docs" target="_blank" rel="noopener">API DOCS</a></footer>
   </main>
   <script src="/static/app.js"></script>
 </body>

@@ -9,3 +9,19 @@
 .pipeline li:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:30px;color:#5eead4;z-index:1;font-weight:bold}
 .pipeline strong,.pipeline small{display:block}.pipeline strong{font-size:12px;color:#e4fff8}.pipeline small{font-size:11px;color:#9bb7c6;line-height:1.4;margin-top:6px}
 @media(max-width:650px){.pipeline{display:block}.pipeline li{margin-bottom:18px}.pipeline li:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-18px}}
+
+/* V0.4: scrollable and readable evidence ledger / runbook citations. */
+.compact-list{margin:7px 0 16px;padding-left:20px;color:#c6d7e6;font-size:12px;line-height:1.6;max-height:195px;overflow:auto}
+.compact-list li{padding:5px 0;border-bottom:1px solid #223245;overflow-wrap:anywhere}
+.evidence-list{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+#summary{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* V0.4 synthetic stress results — not user-facing claims about real production accuracy. */
+.bench-panel{margin-top:16px;min-height:unset}
+.bench-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:24px 0}
+.bench-grid small{display:block;color:#9bb0c5;font-size:12px;margin-bottom:7px}
+.bench-grid strong{font-size:25px;font-variant-numeric:tabular-nums}
+.bar-track{height:8px;border-radius:7px;background:#223446;overflow:hidden;margin-top:11px}
+.bar-fill{height:100%;background:#4be1c3;max-width:100%}
+.bar-fill.legacy{background:#ecab64}
+@media(max-width:650px){.bench-grid{grid-template-columns:1fr}}

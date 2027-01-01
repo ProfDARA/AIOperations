@@ -1,241 +1,183 @@
-# Restuaji AIOps Incident Intelligence Engine
+# 🦎 Restuaji AIOps V0.4 — Incident Intelligence Engine
 
-**V0.3 · Portfolio lab · Local-first · Synthetic-only · No automatic remediation**
+**Local-first · Synthetic-only · Evidence-backed investigation · No automatic remediation**
 
-> **One-line pitch (EN):** A reproducible, local AIOps sandbox combining SRE observability, unsupervised anomaly detection, evidence-backed incident investigation, and optional local-LLM summarization.
+> **Untuk pemula:** program ini membuat insiden **palsu**, mengumpulkan **empat jenis bukti**, memberi skor anomali, mengurutkan dugaan penyebab, lalu mengusulkan pemeriksaan manual. Ini bukan robot yang memperbaiki production.
 >
-> **Bahasa kadal:** Kita bikin insiden palsu → baca metrik dan event → cari tanda anomali → susun hipotesis penyebab → tampilkan bukti dan langkah pemeriksaan. **Tidak menyentuh server asli.**
+> **Portfolio pitch (EN):** A reproducible AIOps lab with multi-source evidence fusion, explainable root-cause ranking, offline runbook retrieval, optional local SLM summaries with citation validation, and stress benchmarking against a frozen legacy baseline.
 
-**Navigasi pemula:** [Mulai dalam 5 menit](#mulai-dari-nol) · [Flowchart](#flowchart-sistem) · [Coba satu insiden](#simulasi-pertama-tanpa-hafal-command) · [Di mana kodenya?](#peta-kode) · [Troubleshooting](#kalau-error) · [Panduan kode](docs/CODE_WALKTHROUGH.md) · [Arsitektur lengkap](docs/ARCHITECTURE.md) · [Panduan pemula](docs/BEGINNER_GUIDE.md)
+**Mulai di sini:** [Cara menjalankan](#-menjalankan-dari-nol) · [Flowchart](#-flowchart-sistem) · [Peta kode](#-peta-kode-untuk-noob) · [Pengujian](#-tes--benchmark) · [Arsitektur](docs/ARCHITECTURE.md) · [Panduan pemula](docs/BEGINNER_GUIDE.md) · [Walkthrough kode](docs/CODE_WALKTHROUGH.md) · [Riset](docs/RESEARCH.md) · [Safety](docs/SECURITY.md)
 
-## Ini proyek apa?
+## 🧠 Fitur V0.4
 
-| Komponen | Tugas | Contoh output |
-| --- | --- | --- |
-| **Simulator** | Menghasilkan metrik dan event Kubernetes **palsu** | `OOMKilled`, kenaikan memory |
-| **Anomaly detector** | Menandai pola metrik yang berbeda dari baseline sehat | `is_anomaly: true` |
-| **RCA (root cause analysis)** | Membuat *hipotesis*, bukti, dan daftar pemeriksaan | Dugaan memory limit terlampaui |
-| **Observability** | Menyimpan metrik dan log untuk ditelusuri | Prometheus, Loki, Grafana |
-| **Local SLM (opsional)** | Mengubah analisis menjadi ringkasan bahasa manusia | Ringkasan investigasi, **bukan eksekusi** |
-| **Web GUI** | Menjalankan simulasi dan membaca hasil lewat browser | `http://127.0.0.1:8000` |
+| Layer | Teknologi | Fungsinya |
+|---|---|---|
+| Synthetic telemetry | Python + FastAPI | Memproduksi metrics, Kubernetes-like events, app logs, deployment records |
+| Anomaly detection | scikit-learn Isolation Forest | Menandai metrik yang tidak biasa; **tidak** menebak penyebab |
+| Evidence fusion / RCA | Aturan transparan, multi-source | Merangking hipotesis dengan **evidence ID** seperti `metric:memory_pct`, `event:0`, `log:0` |
+| Runbook search | TF-IDF + cosine similarity | Mencari dokumen lokal `.md`; setiap hasil punya file citation |
+| Optional local SLM | OpenAI-compatible LM Studio endpoint | Merangkum bukti dengan JSON terstruktur; evidence ID diverifikasi, kegagalan fallback |
+| Observability | Prometheus, Alloy, Loki, Grafana | Metrik dan log lab dalam dashboard |
+| Web GUI | HTML, CSS, JS vanilla | Injeksi insiden, ranked hypotheses, evidence ledger, timeline, runbook |
+| Research | Script benchmark deterministik | Compare frozen V0.3 rules vs V0.4 dalam 8 kondisi rusak/noisy |
 
-**Penting:** Ini demo pembelajaran/portofolio, bukan solusi production. Deteksi memakai **Isolation Forest**, RCA memakai **aturan berbasis bukti**, dan SLM **tidak** menentukan ground truth atau menjalankan perintah. Ada empat jenis insiden + mode sehat. Versi ini **belum** menerima log cluster Kubernetes nyata, belum punya tracing, dan belum punya auto-remediation.
+**Dibanding V0.3:** sekarang RCA membaca 4 jenis data; tidak lagi bergantung hanya pada event reason. Insiden tanpa bukti independen diberi hasil `unresolved`. Tidak ada konektor production, OTLP traces, action executor, maupun autonomous remediation pada V0.4.
 
-## Flowchart sistem
-
-Diagram ini bisa dirender otomatis oleh GitHub (Mermaid). **Baca dari atas ke bawah.** Garis putus-putus artinya fitur opsional.
+## 🗺️ Flowchart sistem
 
 ```mermaid
-graph TD
-    U["User klik insiden di Web GUI"] --> API["FastAPI /api/demo/{scenario}"]
-    API --> GEN["Synthetic Telemetry Engine"]
-    GEN --> MET["Metrik CPU / memori / error / latency"]
-    GEN --> EVT["Event & log JSONL"]
-    MET --> ML["Isolation Forest + aturan threshold"]
-    ML --> RCA["RCA: cocokkan event + metrik"]
-    EVT --> RCA
-    RCA --> OUT["Hipotesis + bukti + runbook"]
-    OUT --> UI["Incident Console"]
-    OUT -.-> LLM["Local SLM, opsional"]
-    LLM -.-> UI
-    MET --> PROM["Prometheus scrape /metrics"]
-    EVT --> ALLOY["Grafana Alloy tail file"]
-    ALLOY --> LOKI["Loki simpan log"]
-    PROM --> GRAF["Grafana dashboards"]
-    LOKI --> GRAF
+flowchart TD
+    USER["Klik simulasi di GUI"] --> API["FastAPI /api/demo"]
+    API --> GEN["Synthetic incident generator"]
+    GEN --> MET["Metrics"]
+    GEN --> EVT["Kubernetes-like events"]
+    GEN --> LOG["Application logs"]
+    GEN --> DEP["Deployment timeline"]
+    MET --> ML["Isolation Forest · anomaly scoring"]
+    ML --> FUSION["Evidence fusion · ranked RCA"]
+    EVT --> FUSION
+    LOG --> FUSION
+    DEP --> FUSION
+    FUSION --> RB["Offline TF-IDF runbook retrieval"]
+    RB --> RESULT["Hypotheses + evidence IDs + citations"]
+    RESULT --> GUI["Investigation dashboard"]
+    RESULT -.-> SLM["Optional local SLM · read-only JSON"]
+    SLM -.-> GUI
+    MET --> PROM["/metrics → Prometheus"]
+    LOG --> ALLOY["JSONL → Alloy → Loki"]
+    EVT --> ALLOY
+    PROM --> GRAF["Grafana"]
+    ALLOY --> GRAF
+    classDef optional stroke-dasharray:5 5
+    class SLM optional
 ```
 
-**Versi teks**, kalau Markdown viewer tidak mendukung Mermaid:
+**Versi ASCII** jika Mermaid tidak muncul:
 
 ```text
-Klik simulasi → generator metrik + event → deteksi anomali → RCA → console
-                      │                                  └─→ SLM lokal (opsional)
-                      ├─→ /metrics → Prometheus → Grafana
-                      └─→ JSONL → Alloy → Loki → Grafana
+   [UI tombol skenario]
+           ↓
+   [Simulator buatan]
+       ↙   ↓   ↘
+   metrics events app logs ---- deployments
+       ↓     ↓      ↓               ↓
+  Isolation Forest  ───────→  evidence fusion
+                              ↓   (ranked RCA + evidence ID)
+                    local runbook retrieval
+                              ↓
+                        investigation GUI
+                              ↘  optional local SLM
+
+   /metrics → Prometheus ─┐
+   JSONL → Alloy → Loki ──┴→ Grafana
 ```
 
-Alur detail dan diagram keputusan RCA tersedia di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Flowchart lebih mendetail (activity, RCA dan batas kepercayaan) ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Mulai dari nol
+## 🚀 Menjalankan dari nol
 
-**Prasyarat:** Docker Engine/Desktop + Docker Compose v2, koneksi internet untuk menarik image saat pertama kali, RAM idealnya **≥4 GiB** untuk stack observability. Tidak memerlukan GPU, CUDA, Kubernetes, maupun akun cloud.
-
-**1. Masuk ke folder proyek** (folder yang berisi `compose.yaml`):
+**Syarat:** Docker Desktop/Engine + Compose v2; sekitar 4 GiB RAM ideal untuk stack. GPU tidak wajib. Tidak butuh akses Kubernetes atau cloud.
 
 ```bash
 cd restuaji-aiops
-```
-
-**2. Buat konfigurasi pribadi** (jangan unggah `.env` ke GitHub):
-
-```bash
 cp .env.example .env
-```
+# EDIT .env dan ganti GRAFANA_ADMIN_PASSWORD
 
-Buka `.env` lalu ganti `GRAFANA_ADMIN_PASSWORD` dengan password lokal yang unik. `LLM_BASE_URL` dan `LLM_MODEL` boleh tetap kosong.
-
-**3. Nyalakan stack:**
-
-```bash
-docker compose config            # validasi YAML dan environment
-docker compose up -d --build     # build API, jalankan 5 service
-```
-
-**4. Periksa kontainer:**
-
-```bash
+docker compose config
+docker compose up -d --build
 docker compose ps
+```
+
+Buka **http://127.0.0.1:8000** dan klik `ExternalSecret failure`, `OOMKilled`, `CrashLoopBackOff`, atau `Upstream timeout`. Lihat panel **Ranked hypotheses**, **Evidence ledger**, **Runbook matches**, dan **Incident timeline**. Klik **Summarize with local SLM** untuk melihat ringkasan deterministik jika belum ada model. Panel paling bawah menampilkan benchmark sintetis dari artefak JSON yang dibekukan, bukan menghitung model ulang tiap refresh.
+
+| Alamat | Layanan |
+|---|---|
+| `http://127.0.0.1:8000` | GUI + API |
+| `http://127.0.0.1:8000/docs` | Swagger API |
+| `http://127.0.0.1:3000` | Grafana (password dari `.env`) |
+| `http://127.0.0.1:9090` | Prometheus |
+
+**Penting:** port dibatasi `127.0.0.1`. Lab tidak punya autentikasi API; **jangan expose ke publik**. Docker Compose end-to-end belum dijalankan di lingkungan pembuatan paket; cek di PC sendiri.
+
+### Contoh request tanpa UI
+
+```bash
+curl -fsS -X POST http://127.0.0.1:8000/api/demo/oomkill
+curl -fsS http://127.0.0.1:8000/api/incidents
+curl -fsS 'http://127.0.0.1:8000/api/runbooks/search?q=memory%20OOMKilled'
 curl -fsS http://127.0.0.1:8000/healthz
 ```
 
-Jika sehat, buka alamat berikut:
+Benchmark frozen di GUI berasal dari `GET /api/benchmark` (file `docs/benchmark-v04.json`). API untuk melihat detail insiden: `GET /api/incidents/{id}`. Ringkasan read-only: `POST /api/incidents/{id}/summarize`. Model SLM tidak boleh memberi perintah execution.
 
-| Alamat | Apa yang dilihat? |
-| --- | --- |
-| **http://127.0.0.1:8000** | **GUI utama**: suntik insiden & investigasi |
-| http://127.0.0.1:3000 | Grafana: grafik metrik/log (login dari `.env`) |
-| http://127.0.0.1:9090 | Prometheus: query metrik mentah |
-| http://127.0.0.1:8000/docs | Dokumentasi API interaktif (Swagger) |
+### Menambahkan LM Studio lokal (opsional)
 
-> **Kenapa localhost?** Port sengaja di-bind ke `127.0.0.1` untuk lab pribadi. API demo **tidak punya autentikasi** dan **tidak boleh** diekspos ke internet.
-
-## Simulasi pertama tanpa hafal command
-
-1. Buka **http://127.0.0.1:8000**.
-2. Klik tombol **ExternalSecret failure**. Ini **bukan** melakukan perubahan ke Kubernetes; hanya menghasilkan data palsu.
-3. Amati **error rate**, **jumlah ready pods**, dan indikator **ML DETECTOR**.
-4. Klik item baru di **Incident ledger** → baca **hypothesis**, **why**, dan **suggested verification**.
-5. Buka Grafana → panel Restuaji AIOps / Explore → lihat metrik dan event `UpdateFailed`.
-6. Klik **Return healthy** untuk menghentikan skenario. Skenario juga pulih otomatis setelah sekitar 45 detik.
-
-Contoh RCA yang ingin ditemukan:
-
-```text
-EVENT     UpdateFailed: ClusterSecretStore ... is not ready
-METRIC    secret_ready = 0; ready_pods = 2; error_rate naik
-DETECTOR  anomali pada sampel saat ini
-RCA       hipotesis: external secret store not ready
-RUNBOOK   cek readiness, controller event, akses provider (tanpa print secret)
-```
-
-> **Perhatikan:** Label `scenario_label_for_evaluation_only` ada di penyimpanan insiden agar benchmark dapat mengecek jawaban. Label tersebut **tidak dikirim ke fungsi detector/RCA maupun prompt SLM**. Status anomali juga tidak sama dengan kepastian penyebab.
-
-### Mau lewat terminal?
-
-```bash
-# Mulai insiden sintetis
-curl -fsS -X POST http://127.0.0.1:8000/api/demo/oomkill
-
-# Daftar insiden terbaru
-curl -fsS http://127.0.0.1:8000/api/incidents
-
-# Lihat metrik format Prometheus
-curl -fsS http://127.0.0.1:8000/metrics | grep aiops_demo
-
-# Pulihkan skenario
-curl -fsS -X POST http://127.0.0.1:8000/api/demo/healthy
-```
-
-### Query observability
-
-Prometheus / Grafana (PromQL):
-
-```promql
-aiops_demo_memory_pct
-aiops_demo_error_rate
-aiops_demo_anomaly
-aiops_demo_secret_ready
-```
-
-Grafana Explore → datasource **Loki** (LogQL):
-
-```logql
-{job="aiops-demo"} |= "UpdateFailed"
-```
-
-Grafana mungkin memerlukan beberapa interval scrape (5 detik) sebelum data terlihat. **Metrik `/metrics` di-scrape Prometheus secara langsung; Alloy hanya mengirim file log ke Loki** pada V0.3.
-
-## Peta kode
-
-| File/folder | Untuk apa? | Mulai baca dari... |
-| --- | --- | --- |
-| `app/engine.py` | Mesin simulasi, event JSONL, history, Prometheus gauges | `TelemetryEngine.inject()` → `tick()` |
-| `app/detection.py` | Training baseline sehat + Isolation Forest + threshold | `AnomalyDetector.score()` |
-| `app/rca.py` | Pemetaan event/metrik ke hipotesis + runbook | `investigate()` |
-| `app/main.py` | Endpoint FastAPI, background tick, ringkasan SLM | `create_app()` |
-| `app/static/` | HTML, CSS, JavaScript dashboard | `app.js`: `refresh()` |
-| `observability/` | Prometheus, Loki, Alloy, Grafana provisioning | `config.alloy` / `prometheus.yml` |
-| `scripts/benchmark.py` | Sanity benchmark sintetis | `run_benchmark()` |
-| `tests/` | Pengujian API, detector, RCA, konfigurasi | `test_api.py` |
-| `docs/` | Penjelasan desain, alur kode, metode riset | [CODE_WALKTHROUGH](docs/CODE_WALKTHROUGH.md) |
-| `compose.yaml` | Menghubungkan semua kontainer | service `aiops-api` |
-
-**Cara membaca satu request tanpa bingung:** `app.js` mengirim `POST` → `main.py` memanggil `engine.inject()` → `engine.tick()` menghitung metrik dan skor → `rca.investigate()` membuat hipotesis → API mengirim JSON → `app.js` merender. [Lihat walkthrough per fungsi](docs/CODE_WALKTHROUGH.md).
-
-## Bagaimana bagian "AI" bekerja?
-
-**Deteksi (ML):** `AnomalyDetector` berlatih dari 1.000 sampel sintetis sehat. `StandardScaler + IsolationForest` mencari pola tidak lazim. `score > 0` berarti dianggap anomali oleh model. Ada threshold terpisah seperti `memory_pct >= 90` untuk memberi indikator yang bisa diperiksa manusia; output rule tidak otomatis mengganti keputusan model.
-
-**Investigasi (RCA):** `investigate()` mengecek reason event (`OOMKilled`, `BackOff`, `UpdateFailed`, `UpstreamTimeout`) **bersama metrik**. Bila bukti tidak cukup, RCA mengembalikan `unresolved`, bukan mengarang diagnosis. Nilai `confidence` **heuristik buatan tangan**, **bukan probabilitas terkalibrasi**.
-
-**SLM opsional:** Bisa meminta ringkasan bahasa alami melalui endpoint lokal yang kompatibel dengan OpenAI Chat Completions (misalnya LM Studio). **SLM tidak menjalankan remediasi**. Jika belum tersedia, API mengembalikan ringkasan deterministik.
-
-## Menggunakan LM Studio (opsional)
-
-1. Jalankan server lokal LM Studio dan load model kuantisasi yang muat di perangkatmu.
-2. Isi `.env` dengan **ID model yang benar**:
+Jalankan model lokal yang menyediakan OpenAI-compatible endpoint pada host (contoh LM Studio). Isi `.env`:
 
 ```dotenv
 LLM_BASE_URL=http://host.docker.internal:1234/v1
-LLM_MODEL=isi-model-id-yang-ada-di-LM-Studio
+LLM_MODEL=your-loaded-model-id
+LLM_ALLOW_REMOTE=0
 ```
 
-3. `docker compose up -d --force-recreate aiops-api`.
-4. Klik insiden lalu klik **Summarize with local SLM**.
+Lalu `docker compose up -d --force-recreate aiops-api`. Nama model harus sama dengan ID pada server lokal. `LLM_BASE_URL` kosong = fallback non-LLM. Host diizinkan default: `localhost`, `127.0.0.1`, `host.docker.internal`, `lmstudio`, `::1`. Koneksi model eksternal **dinonaktifkan secara default**; jangan kirim log rahasia ke endpoint eksternal. Model menghasilkan JSON terstruktur dan evidence ID yang tidak dikenal akan ditolak, tetapi validasi ID **tidak menjamin isi kalimatnya benar**.
 
-> `host.docker.internal` tersedia di Docker Desktop dan dikonfigurasi via `extra_hosts` untuk Docker Engine yang mendukung `host-gateway`; pastikan LM Studio dapat menerima request dari kontainer. Jangan arahkan `LLM_BASE_URL` ke endpoint cloud berbayar bila ingin menjaga demo tetap lokal. Teks log harus diperlakukan sebagai **untrusted input**.
+## 🗂️ Peta kode untuk noob
 
-## Tes dan evaluasi
+| File | Baca ketika ingin memahami… |
+|---|---|
+| `app/main.py` | Endpoint browser dan API; flow `POST` → engine → `GET` |
+| `app/engine.py` | Simulator, 4 jenis sinyal, history, timeline, JSONL |
+| `app/detection.py` | Isolation Forest dan threshold flags |
+| `app/rca.py` | Mengapa hipotesis menang, bagaimana evidence ID dibuat |
+| `app/retrieval.py` | TF-IDF search, ranking runbook dan sitasi dokumen |
+| `app/slm.py` | Local SLM, pembatasan endpoint, cek JSON dan citation IDs |
+| `app/static/` | Dashboard (tanpa build frontend atau Node dependency) |
+| `docs/runbooks/*.md` | Runbook yang bisa dibaca dan diedit manusia |
+| `scripts/benchmark_v04.py` | Kasus stress, pembanding lama vs baru, metrik |
+| `tests/` | Spesifikasi perilaku dan regresi |
+| `compose.yaml` | 5 container serta network/volume lokal |
+
+**Walkthrough line-by-line**: [docs/CODE_WALKTHROUGH.md](docs/CODE_WALKTHROUGH.md).
+
+## 🧪 Tes & benchmark
+
+Dari root repo dengan Python 3.12+:
 
 ```bash
-# Bila memakai Python lokal:
-python3 -m venv .venv
-source .venv/bin/activate       # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
-python -m scripts.benchmark --repeats 25 --output docs/benchmark-results.json
+python -m scripts.benchmark_v04 --seed 4242 --repeats 12 --output docs/benchmark-v04.json
 ```
 
-**Peringatan metodologis:** Benchmark ini hanya membuktikan pipeline berjalan pada **data sintetis sederhana**. `reason` event sudah memberi petunjuk kuat tentang kelas penyebab, sehingga skor tinggi atau sempurna **tidak boleh dipromosikan** sebagai akurasi root cause di production. Untuk evaluasi ilmiah: [docs/RESEARCH.md](docs/RESEARCH.md).
+**Pengukuran lokal di paket ini (sintetis, 384 known + 96 unknown):**
 
-## Kalau error
+| Pengukuran | Baseline V0.3 | V0.4 |
+|---|---:|---:|
+| RCA Top-1, 8 kondisi | 50.52% | 86.72% |
+| V0.4 Top-3 candidate recall | — | 100% |
+| Unknown-case abstention | — | 100% |
 
-| Gejala | Cek ini dulu |
-| --- | --- |
-| `docker: command not found` | Install Docker; cek `docker --version` dan `docker compose version`. |
-| `port is already allocated` | Port `8000`, `3000`, atau `9090` sedang dipakai aplikasi lain; hentikan layanan bentrok. |
-| UI menampilkan connection issue | `docker compose ps` dan `docker compose logs --tail=80 aiops-api`. |
-| Grafana kosong | Tunggu >10 detik, pilih time range **Last 15 minutes**, cek Prometheus targets dan datasource Grafana. |
-| Loki tidak ada event | Klik skenario dulu; cek `docker compose logs alloy loki`; pastikan volume telemetry terpasang. |
-| Ringkasan SLM fallback | Normal jika belum dikonfigurasi; cek `LLM_BASE_URL`, `LLM_MODEL`, dan konektivitas host kontainer. |
-| Error `ModuleNotFoundError` | Aktifkan venv lalu `pip install -r requirements-dev.txt`. |
+**Jangan gunakan angka ini sebagai klaim kemampuan production.** Sintetis, scenario family dan rule sama-sama dibuat penulis, dan Top-3 menghitung kandidat yang belum memenuhi syarat bukti independen. Kondisi sengaja memuat event/log hilang, missing metrics, misleading event, rollout distractor, dan mixed signals. Lihat [docs/BENCHMARK_V04.md](docs/BENCHMARK_V04.md), [hasil JSON](docs/benchmark-v04.json) dan [metodologi riset](docs/RESEARCH.md).
 
-Mode tanpa Docker (hanya API + UI, **tanpa** Grafana/Prometheus/Loki):
+## 🧯 Troubleshooting cepat
 
-```bash
-AIOPS_LOG_FILE=./var/events.log uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+| Gejala | Pemeriksaan |
+|---|---|
+| GUI tidak bisa dibuka | `docker compose ps`, `docker compose logs --tail=100 aiops-api` |
+| Port 8000/3000 bentrok | Matikan service lokal yang memakai port tersebut |
+| Grafana kosong | Cek Prometheus `http://127.0.0.1:9090/targets`, tunggu beberapa scrape |
+| Loki belum menerima log | Klik skenario dulu; `docker compose logs --tail=100 alloy loki` |
+| SLM selalu fallback | Pastikan LM Studio aktif, model ID sesuai, endpoint dapat diakses container |
+| SLM endpoint blocked | Gunakan local host yang terdaftar; cek `LLM_BASE_URL` |
+| README mermaid tidak tampil | Gunakan versi teks, atau buka di viewer Markdown dengan Mermaid |
 
-Lihat log kontainer: `docker compose logs -f --tail=80`. Matikan: `docker compose down`. Hapus **seluruh volume data lab**: `docker compose down -v` (**permanen untuk volume demo**).
+## 🔐 Safety dan batas ilmiah
 
-## Batas keamanan & rencana versi
+- Semua sumber insiden buatan; **tidak membaca atau memperbaiki cluster asli**.
+- Tidak ada `kubectl`, Docker socket, cloud credentials, tool calling, atau auto-remediation.
+- Evidence ID memastikan penunjukan record, **bukan** pembuktian hubungan sebab-akibat.
+- TF-IDF lexical retrieval bukan semantic embedding/RAG tingkat lanjut.
+- Untuk production perlu authn/authz, per-service data permissions, PII/secret redaction, correlation windows, traced provenance, dan validasi pada incident nyata.
 
-- Tidak memakai kredensial cluster/cloud, tidak me-mount Docker socket, tidak ada auto-remediation, dan tidak ada operasi yang memodifikasi infrastruktur.
-- Semua data/log dibuat secara sintetis; **jangan** mengunggah log pelanggan atau rahasia perusahaan ke portofolio.
-- API demo belum diautentikasi. Jangan port-forward ke jaringan publik atau mengeksposnya melalui proxy publik.
-- Demo mengandalkan satu proses API; incident ledger berada di memori dan hilang jika restart. File event tetap berada di volume log saat memakai Docker.
-- Konfigurasi Docker **belum diuji end-to-end di lingkungan pembuatan artefak**. Jalankan smoke test sendiri sebelum membuat video publik.
-
-**Roadmap:** V0.4 — bukti yang lebih noisy + test leakage + SLM/RAG dengan sitasi. V0.5 — trace/service dependency. V1.0 — controlled action *proposal* (human approval, deny-by-default), **bukan** langsung menjalankan command.
-
-Lisensi: [MIT](LICENSE) · Dokumentasi lengkap: [ARCHITECTURE](docs/ARCHITECTURE.md) · [CODE_WALKTHROUGH](docs/CODE_WALKTHROUGH.md) · [BEGINNER_GUIDE](docs/BEGINNER_GUIDE.md) · [RESEARCH](docs/RESEARCH.md).
+[Threat model](docs/SECURITY.md) · [Arsitektur](docs/ARCHITECTURE.md) · [Riset](docs/RESEARCH.md) · [MIT License](LICENSE)

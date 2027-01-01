@@ -4,13 +4,13 @@
 
 > On held-out operational incidents, does metric/event-aware AI-assisted investigation improve root-cause ranking and time-to-diagnosis relative to simple deterministic alert correlation, while maintaining citation quality and safety?
 
-This **cannot** be answered from the V0.3 toy data. The starter is a functioning demo only.
+This **cannot** be answered from the V0.3 easy benchmark or V0.4 author-built synthetic stress suite. Both are development demos, not independent validation.
 
 ## Stage A — synthetic sanity verification (present implementation)
 
 Test 4 controlled failure classes plus healthy examples. Measure anomaly precision/recall/F1; RCA Top-1 on known categories; operation latency. Repeat with multiple RNG seeds and scenario feature perturbations. Report confidence intervals and exact event templates. **Disclosure:** root causes are strongly disclosed by reason strings (`OOMKilled`, etc.), making RCA trivial. A perfect score here says nothing about difficult production incident diagnosis.
 
-## Stage B — robustness / evidence ablation
+## Stage B — robustness / evidence ablation (partly implemented in V0.4 synthetic suite)
 
 - Remove reason strings and measure reliance on metric-only features.
 - Add distractor events and overlapping failure symptoms to measure spurious correlation.
@@ -47,3 +47,7 @@ Publish protocol before the final test, freeze models/hyperparameters, keep a ne
 Reasonable portfolio claim: **"Built a local AIOps observability and evidence-backed incident investigation lab with synthetic scenario benchmarking."**
 
 Unjustified claim: **"Automated production root-cause analysis at 95% accuracy."**
+
+## V0.4 result and boundary
+
+The author-built 480-case benchmark is reproducible via `python -m scripts.benchmark_v04`; results and caveats: [V0.4 benchmark](BENCHMARK_V04.md). The system performs evidence-locked local SLM summaries but does not measure SLM quality against human review yet. Thresholds were constructed using known synthetic failure families, therefore there is no credible generalization estimate.

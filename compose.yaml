@@ -12,6 +12,7 @@ services:
       AIOPS_LOG_FILE: /var/aiops/events.log
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      LLM_ALLOW_REMOTE: ${LLM_ALLOW_REMOTE:-0}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

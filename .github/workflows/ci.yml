@@ -18,4 +18,5 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest -q
       - run: python -m scripts.benchmark --repeats 20 --output /tmp/benchmark-results.json
+      - run: python -m scripts.benchmark_v04 --repeats 4 --output /tmp/benchmark-v04.json
       - run: python -c "import yaml; yaml.safe_load(open('compose.yaml'))"

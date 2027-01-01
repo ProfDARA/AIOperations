@@ -1,0 +1,96 @@
+{
+  "version": "0.4.0",
+  "generated_at_utc": "2026-12-26T08:26:35.304526+00:00",
+  "seed": 4242,
+  "repeats_per_class_condition": 12,
+  "conditions": [
+    "clean",
+    "event_missing",
+    "log_missing",
+    "metric_missing",
+    "misleading_event",
+    "distractor_deployment",
+    "event_and_log_missing",
+    "mixed_signals"
+  ],
+  "known_cases": 384,
+  "unknown_cases": 96,
+  "legacy_top1_overall": 0.5052,
+  "v04_top1_overall": 0.8672,
+  "v04_top3_overall": 1.0,
+  "v04_mrr": 0.9961,
+  "unknown_abstention_rate": 1.0,
+  "per_condition": {
+    "clean": {
+      "known_cases": 48,
+      "legacy_top1": 1.0,
+      "v04_top1": 1.0,
+      "v04_top3": 1.0,
+      "v04_abstention_rate": 0.0,
+      "evidence_id_integrity": 1.0
+    },
+    "event_missing": {
+      "known_cases": 48,
+      "legacy_top1": 0.0,
+      "v04_top1": 1.0,
+      "v04_top3": 1.0,
+      "v04_abstention_rate": 0.0,
+      "evidence_id_integrity": 1.0
+    },
+    "log_missing": {
+      "known_cases": 48,
+      "legacy_top1": 1.0,
+      "v04_top1": 1.0,
+      "v04_top3": 1.0,
+      "v04_abstention_rate": 0.0,
+      "evidence_id_integrity": 1.0
+    },
+    "metric_missing": {
+      "known_cases": 48,
+      "legacy_top1": 0.25,
+      "v04_top1": 1.0,
+      "v04_top3": 1.0,
+      "v04_abstention_rate": 0.0,
+      "evidence_id_integrity": 1.0
+    },
+    "misleading_event": {
+      "known_cases": 48,
+      "legacy_top1": 0.0,
+      "v04_top1": 0.9375,
+      "v04_top3": 1.0,
+      "v04_abstention_rate": 0.0,
+      "evidence_id_integrity": 1.0
+    },
+    "distractor_deployment": {
+      "known_cases": 48,
+      "legacy_top1": 1.0,
+      "v04_top1": 1.0,
+      "v04_top3": 1.0,
+      "v04_abstention_rate": 0.0,
+      "evidence_id_integrity": 1.0
+    },
+    "event_and_log_missing": {
+      "known_cases": 48,
+      "legacy_top1": 0.0,
+      "v04_top1": 0.0,
+      "v04_top3": 1.0,
+      "v04_abstention_rate": 1.0,
+      "evidence_id_integrity": 1.0
+    },
+    "mixed_signals": {
+      "known_cases": 48,
+      "legacy_top1": 0.7917,
+      "v04_top1": 1.0,
+      "v04_top3": 1.0,
+      "v04_abstention_rate": 0.0,
+      "evidence_id_integrity": 1.0
+    }
+  },
+  "limitations": [
+    "This is a hand-authored synthetic development stress suite, NOT independent evaluation.",
+    "Runbook content and RCA heuristics share the same predefined failure families.",
+    "Top-3 may include candidates that fail the >=2-source confirmation gate.",
+    "Unknown class is stylized (abnormal metrics without corroborating event/log).",
+    "Ranking scores are not probabilities; no production incident or causal ground truth is validated."
+  ]
+}

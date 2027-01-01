@@ -1,4 +1,4 @@
-.PHONY: up down logs test demo benchmark lint-config
+.PHONY: up down logs test demo benchmark benchmark-v04 lint-config
 up:
 	docker compose up -d --build
 
@@ -19,3 +19,6 @@ lint-config:
 
 demo:
 	curl -fsS -X POST http://127.0.0.1:8000/api/demo/external_secret
+
+benchmark-v04:
+	python -m scripts.benchmark_v04 --seed 4242 --repeats 12 --output docs/benchmark-v04.json
