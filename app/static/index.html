@@ -9,7 +9,7 @@
 <body>
   <main class="container">
     <header class="head">
-      <div><p class="eyebrow">RESTUAJI INTELLIGENCE / LAB 01</p><h1>Incident Intelligence <span>Engine</span></h1><p class="sub">Local-first AIOps · Four-source evidence fusion · Offline runbooks · Optional local SLM</p></div>
+      <div><p class="eyebrow">RESTUAJI INTELLIGENCE / LAB 01</p><h1>Incident Intelligence <span>Engine</span></h1><p class="sub">Local-first AIOps · Evidence fusion · Correlation fabric · Deduplication · Explainable P0–P4 priority</p></div>
       <div class="badge">◉ SANDBOX ONLY</div>
     </header>
     <!-- Diagram mini ini sengaja tanpa JS/library eksternal: tetap bisa dibaca saat API belum siap. -->
@@ -21,10 +21,79 @@
         <li><strong>2 · Four data sources</strong><small>Metrics + events + app logs + deployments</small></li>
         <li><strong>3 · ML detector</strong><small>Isolation Forest flags unusual metrics</small></li>
         <li><strong>4 · Evidence fusion</strong><small>Rank hypotheses; require independent sources</small></li>
-        <li><strong>5 · Offline runbooks</strong><small>TF-IDF search with file citations</small></li>
-        <li><strong>6 · Optional local SLM</strong><small>Read-only summary with valid evidence IDs</small></li>
+        <li><strong>5 · Priority engine</strong><small>Business impact + symptoms → P0–P4; separate from RCA confidence</small></li>
+        <li><strong>6 · Offline runbooks</strong><small>TF-IDF search with file citations</small></li>
+        <li><strong>7 · Local SLM (optional)</strong><small>Read-only summary with valid evidence IDs</small></li>
+        <li><strong>8 · V0.6 Signal Fabric</strong><small>Group correlated alerts, dedup storms, operator feedback + SQLite audit</small></li>
       </ol>
       <p class="note">Jalur observability: <code>/metrics → Prometheus → Grafana</code> dan <code>JSONL → Alloy → Loki → Grafana</code>. SLM lokal <em>opsional</em>, hanya menyusun laporan dari bukti dan runbook. Tidak ada aksi otomatis.</p>
+    </details>
+    <!-- V0.6 is a separate multi-service lab. V0.5 single-workload simulator remains below. -->
+    <section class="v06-hero" aria-label="Multi-service correlation engine">
+      <div class="panelhead"><h2>V0.6 · Signal Correlation Fabric</h2><span class="pill">MULTI-SERVICE / AUDITABLE</span></div>
+      <p class="helper">Fictional services + testable dependencies. Correlation key <em>plus</em> topology + 120s window; repeated alert firings are deduplicated. P0 cannot be snoozed. No production integration.</p>
+      <div class="v06-stats">
+        <div><small>ACTIVE GROUPS</small><b id="v06Active">0</b></div>
+        <div><small>RAW ALERT FIRINGS</small><b id="v06Fires">0</b></div>
+        <div><small>COLLAPSED FIRINGS</small><b id="v06Dedup">0</b></div>
+        <div><small>PAIRWISE F1 · SYNTHETIC*</small><b id="v06F1">—</b></div>
+      </div>
+      <h3>Inject one synthetic alert bundle</h3>
+      <div class="v06-scenarios">
+        <button data-v06-scenario="database_cascade">Database dependency cascade</button>
+        <button data-v06-scenario="noisy_retries">20 repeated alerts</button>
+        <button data-v06-scenario="independent_failures">Unrelated sibling failures</button>
+        <button data-v06-scenario="high_impact">P0 impact scenario (what-if)</button>
+      </div>
+      <p id="v06Feedback" class="note" role="status">Choose a V0.6 scenario to populate the queue. *Synthetic benchmark only.</p>
+    </section>
+    <section class="columns v06-columns" aria-label="Correlation operator console">
+      <article class="panel">
+        <div class="panelhead"><h2>Correlated incident queue</h2><span class="pill">P0 FIRST</span></div>
+        <div id="v06Groups" class="incidentlist" role="list">No correlated groups yet.</div>
+        <h4>Fictional service dependencies</h4>
+        <div id="v06Topology" class="v06-topology">Topology loading…</div>
+        <p class="note">An edge A → B means A depends on B. Downstream reachability is <strong>potential</strong> impact, not observed customer impact.</p>
+      </article>
+      <article class="panel">
+        <div class="panelhead"><h2>Investigation + actions</h2><span id="v06Level" class="severity">NONE</span></div>
+        <p id="v06GroupSummary" class="priority-meta">Choose a correlation group.</p>
+        <h4>Evidence-based topology hypothesis</h4>
+        <p id="v06Candidate" class="helper">Unknown until at least two connected services emit signals.</p>
+        <h4>Deduplicated signal ledger</h4>
+        <ul id="v06Signals" class="compact-list evidence-list"></ul>
+        <h4>Offline runbooks (lexical match only)</h4>
+        <ul id="v06Runbooks" class="compact-list"></ul>
+        <h4>Audit trail</h4>
+        <ul id="v06Audit" class="compact-list"></ul>
+        <div class="v06-ops">
+          <label>Human decision reason (10–300 chars)
+            <input id="v06Reason" maxlength="300" minlength="10" placeholder="e.g. Investigated demo alert storm" value="Reviewed synthetic incident context">
+          </label>
+          <div class="v06-actions">
+            <button id="v06Ack" disabled>Acknowledge</button>
+            <button id="v06Snooze" disabled>Snooze 5 min</button>
+            <button id="v06Resolve" disabled>Resolve</button>
+          </div>
+          <label>Estimated affected users (%) · blank = unknown
+            <input id="v06Impact" type="number" min="0" max="100" step="1" placeholder="Unknown">
+          </label>
+          <button id="v06ImpactApply" class="secondary" disabled>Update impact (triage recalculation)</button>
+          <label>Operator feedback / postmortem label
+            <select id="v06Outcome"><option value="unknown">Unknown</option><option value="true_positive">True positive</option><option value="false_positive">False positive</option></select>
+          </label>
+          <label>Confirmed root service (optional)
+            <select id="v06ConfirmedRoot"><option value="">Not confirmed</option><option value="database">Database</option><option value="payments">Payments</option><option value="gateway">Gateway</option><option value="catalog">Catalog</option><option value="frontend">Frontend</option></select>
+          </label>
+          <button id="v06Label" class="secondary" disabled>Save feedback label</button>
+          <p class="note">Feedback dataset: <strong id="v06LabelStats">No operator labels yet.</strong> Priority overrides remain available through the documented API. Everything is demo-local.</p>
+        </div>
+      </article>
+    </section>
+    <details class="help-panel v06-docs">
+      <summary>🦆 V0.6 evaluation: what improved, and what did not?</summary>
+      <p class="helper"><strong>Naive grouping pairwise F1:</strong> <span id="v06Baseline">—</span> · <strong>V0.6:</strong> <span id="v06Benchmark">—</span>. Dataset: <span id="v06BenchCount">—</span> synthetic alert firings (fixed seed). Pairwise F1 checks whether two firings belong to the same episode; it does <strong>not</strong> measure RCA accuracy.</p>
+      <p class="note">Known failure: signals with missing correlation keys can be split across groups. Benchmark is author-built and may favor these design rules.</p>
     </details>
     <section class="metrics" aria-label="live telemetry">
       <div class="tile"><span>CPU UTILIZATION</span><b id="cpu">—</b><small>percent</small></div>
@@ -54,7 +123,7 @@
       </article>
     </section>
     <section class="columns">
-      <article class="panel"><div class="panelhead"><h2>Incident ledger</h2><span class="pill">LAST 50</span></div><div id="incidents" class="incidentlist">No incidents yet.</div></article>
+      <article class="panel"><div class="panelhead"><h2>Priority-sorted incident queue</h2><span class="pill">LAST 50</span></div><div id="incidents" class="incidentlist">No incidents yet.</div></article>
       <article class="panel"><div class="panelhead"><h2>Evidence-based investigation</h2><span id="investigationStatus" class="pill">IDLE</span></div>
         <h3 id="hypothesis">Inject an incident</h3><p id="why" class="helper">The investigator combines telemetry signals with event evidence; it does not read the ground-truth scenario label.</p>
         <p class="tiny" id="confidence"></p>
@@ -67,6 +136,52 @@
         <p id="summary" class="helper"></p>
       </article>
     </section>
+    <!-- V0.5: business context is human-provided and never read from hidden scenario labels. -->
+    <section class="columns" aria-label="Explainable incident prioritization">
+      <article class="panel priority-panel">
+        <div class="panelhead"><h2>Priority Engine · V0.5 (legacy)</h2><span id="priorityLevel" class="severity">NO INCIDENT</span></div>
+        <p class="helper">Triage memperkirakan <strong>urgensi penanganan</strong> dari telemetry dan konteks dampak. Ini <strong>bukan</strong> probabilitas, diagnosis AI, atau sistem paging.</p>
+        <p id="priorityMeta" class="priority-meta">Pilih insiden di queue untuk melihat hasil triage.</p>
+        <p id="priorityReview" class="note" role="status"></p>
+        <h4>Scoring breakdown · evidence</h4>
+        <ul id="prioritySignals" class="compact-list"></ul>
+        <h4>Priority audit trail</h4>
+        <ul id="priorityHistory" class="compact-list"></ul>
+        <p class="note">P0 tertinggi, P4 terendah. Operator dapat override dengan alasan; perhitungan otomatis tetap tersimpan.</p>
+      </article>
+      <article class="panel priority-panel">
+        <div class="panelhead"><h2>Operator impact context</h2><span class="pill">WHAT-IF ONLY</span></div>
+        <p class="helper">Semua nilai di bawah adalah <strong>asumsi simulasi operator</strong>, bukan hasil observasi customer. Memilih production tidak menyambungkan server produksi.</p>
+        <form id="triageForm" class="triage-form">
+          <label>Simulated environment
+            <select id="triageEnvironment"><option value="sandbox">Sandbox</option><option value="development">Development</option><option value="staging">Staging</option><option value="production">Production (what-if)</option></select>
+          </label>
+          <label>Business criticality
+            <select id="triageTier"><option value="tier0">Tier 0 · mission critical</option><option value="tier1">Tier 1 · high</option><option value="tier2">Tier 2 · normal</option><option value="tier3">Tier 3 · low</option></select>
+          </label>
+          <label>Affected users (%) · blank = unknown
+            <input id="triageUsers" type="number" min="0" max="100" step="0.1" placeholder="Unknown, not zero">
+          </label>
+          <label>Duration (minutes)
+            <input id="triageDuration" type="number" min="0" max="10080" step="1" value="0">
+          </label>
+          <label class="check-field"><input id="triageSecurity" type="checkbox"> Security impact suspected</label>
+          <label class="check-field"><input id="triageIntegrity" type="checkbox"> Data integrity risk suspected</label>
+          <button type="submit" id="triageSave">Recalculate priority</button>
+        </form>
+        <h4>Human priority override</h4>
+        <form id="overrideForm" class="triage-form">
+          <label>Effective level
+            <select id="overrideLevel"><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select>
+          </label>
+          <label>Required reason (10–300 characters)
+            <input id="overrideReason" maxlength="300" minlength="10" placeholder="e.g. Major client outage confirmed" required>
+          </label>
+          <div class="priority-actions"><button type="submit" id="overrideSave">Apply override</button><button type="button" id="overrideClear" class="clear">Clear override</button></div>
+        </form>
+        <p id="triageFeedback" class="note" role="status">Select an incident first.</p>
+      </article>
+    </section>
     <section class="panel bench-panel" aria-label="Synthetic development benchmark">
       <div class="panelhead"><h2>Development stress benchmark</h2><span class="pill">SYNTHETIC ONLY</span></div>
       <p class="helper">Frozen author-built cases; not production performance. Shows legacy V0.3 vs multi-source V0.4 on the exact same stress suite.</p>
@@ -77,8 +192,9 @@
       </div>
       <p class="note" id="benchInfo">Read-only evaluation artifact, see docs/BENCHMARK_V04.md.</p>
     </section>
-    <footer>RESTUAJI AIOPS V0.4 · SYNTHETIC DATA · NO AUTO-REMEDIATION · <a href="/docs" target="_blank" rel="noopener">API DOCS</a></footer>
+    <footer>RESTUAJI AIOPS V0.6 · SYNTHETIC DATA · NO AUTO-REMEDIATION · <a href="/docs" target="_blank" rel="noopener">API DOCS</a></footer>
   </main>
   <script src="/static/app.js"></script>
+  <script src="/static/v06.js"></script>
 </body>
 </html>

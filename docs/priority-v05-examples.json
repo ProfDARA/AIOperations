@@ -1,0 +1,321 @@
+{
+  "kind": "illustrative_policy_fixtures_not_accuracy_benchmark",
+  "policy_version": "0.5.0",
+  "cases": [
+    {
+      "name": "quiet_sandbox_unknown_users",
+      "metrics": {
+        "error_rate": 0.002,
+        "ready_pods": 5,
+        "latency_ms": 90
+      },
+      "context": {
+        "environment": "sandbox",
+        "service_tier": "tier2",
+        "affected_users_pct": null,
+        "duration_minutes": 0,
+        "security_impact": false,
+        "data_integrity_risk": false
+      },
+      "priority": {
+        "policy_version": "0.5.0",
+        "auto_level": "P4",
+        "level": "P4",
+        "score": 7,
+        "response_target_minutes": 1440,
+        "signals": [
+          {
+            "code": "service_tier",
+            "points": 7,
+            "reason": "Operator-declared tier2 criticality",
+            "source": "context:service_tier"
+          }
+        ],
+        "hard_gate": null,
+        "missing_inputs": [
+          "context.affected_users_pct"
+        ],
+        "needs_review": true,
+        "diagnosis_unresolved": false,
+        "override": null,
+        "note": "Heuristic triage, NOT an SLA or calibrated risk probability. No paging or remediation."
+      }
+    },
+    {
+      "name": "minor_staging_degradation",
+      "metrics": {
+        "error_rate": 0.02,
+        "ready_pods": 5,
+        "latency_ms": 200
+      },
+      "context": {
+        "environment": "staging",
+        "service_tier": "tier3",
+        "affected_users_pct": 5,
+        "duration_minutes": 0,
+        "security_impact": false,
+        "data_integrity_risk": false
+      },
+      "priority": {
+        "policy_version": "0.5.0",
+        "auto_level": "P4",
+        "level": "P4",
+        "score": 11.2,
+        "response_target_minutes": 1440,
+        "signals": [
+          {
+            "code": "error_rate",
+            "points": 3,
+            "reason": "Observed error rate 2.0%",
+            "source": "metric:error_rate"
+          },
+          {
+            "code": "latency",
+            "points": 2,
+            "reason": "Synthetic latency 200 ms",
+            "source": "metric:latency_ms"
+          },
+          {
+            "code": "affected_users",
+            "points": 1.2,
+            "reason": "Operator estimated 5% affected users",
+            "source": "context:affected_users_pct"
+          },
+          {
+            "code": "service_tier",
+            "points": 2,
+            "reason": "Operator-declared tier3 criticality",
+            "source": "context:service_tier"
+          },
+          {
+            "code": "environment",
+            "points": 3,
+            "reason": "Simulated staging environment",
+            "source": "context:environment"
+          }
+        ],
+        "hard_gate": null,
+        "missing_inputs": [],
+        "needs_review": false,
+        "diagnosis_unresolved": false,
+        "override": null,
+        "note": "Heuristic triage, NOT an SLA or calibrated risk probability. No paging or remediation."
+      }
+    },
+    {
+      "name": "regional_production_degradation",
+      "metrics": {
+        "error_rate": 0.12,
+        "ready_pods": 3,
+        "latency_ms": 800
+      },
+      "context": {
+        "environment": "production",
+        "service_tier": "tier1",
+        "affected_users_pct": 30,
+        "duration_minutes": 30,
+        "security_impact": false,
+        "data_integrity_risk": false
+      },
+      "priority": {
+        "policy_version": "0.5.0",
+        "auto_level": "P2",
+        "level": "P2",
+        "score": 56.8,
+        "response_target_minutes": 60,
+        "signals": [
+          {
+            "code": "error_rate",
+            "points": 12,
+            "reason": "Observed error rate 12.0%",
+            "source": "metric:error_rate"
+          },
+          {
+            "code": "pod_availability",
+            "points": 5.6,
+            "reason": "2 of 5 expected demo pods unavailable",
+            "source": "metric:ready_pods"
+          },
+          {
+            "code": "latency",
+            "points": 6,
+            "reason": "Synthetic latency 800 ms",
+            "source": "metric:latency_ms"
+          },
+          {
+            "code": "affected_users",
+            "points": 7.2,
+            "reason": "Operator estimated 30% affected users",
+            "source": "context:affected_users_pct"
+          },
+          {
+            "code": "service_tier",
+            "points": 13,
+            "reason": "Operator-declared tier1 criticality",
+            "source": "context:service_tier"
+          },
+          {
+            "code": "environment",
+            "points": 8,
+            "reason": "Simulated production environment",
+            "source": "context:environment"
+          },
+          {
+            "code": "duration",
+            "points": 3,
+            "reason": "Operator-declared duration 30 minutes",
+            "source": "context:duration_minutes"
+          },
+          {
+            "code": "anomaly",
+            "points": 2,
+            "reason": "ML flagged unusual telemetry (support only)",
+            "source": "detector:anomaly"
+          }
+        ],
+        "hard_gate": null,
+        "missing_inputs": [],
+        "needs_review": false,
+        "diagnosis_unresolved": false,
+        "override": null,
+        "note": "Heuristic triage, NOT an SLA or calibrated risk probability. No paging or remediation."
+      }
+    },
+    {
+      "name": "critical_production_outage",
+      "metrics": {
+        "error_rate": 0.72,
+        "ready_pods": 0,
+        "latency_ms": 1800
+      },
+      "context": {
+        "environment": "production",
+        "service_tier": "tier0",
+        "affected_users_pct": 85,
+        "duration_minutes": 120,
+        "security_impact": false,
+        "data_integrity_risk": false
+      },
+      "priority": {
+        "policy_version": "0.5.0",
+        "auto_level": "P0",
+        "level": "P0",
+        "score": 94.4,
+        "response_target_minutes": 5,
+        "signals": [
+          {
+            "code": "error_rate",
+            "points": 18,
+            "reason": "Observed error rate 72.0%",
+            "source": "metric:error_rate"
+          },
+          {
+            "code": "pod_availability",
+            "points": 14.0,
+            "reason": "5 of 5 expected demo pods unavailable",
+            "source": "metric:ready_pods"
+          },
+          {
+            "code": "latency",
+            "points": 8,
+            "reason": "Synthetic latency 1800 ms",
+            "source": "metric:latency_ms"
+          },
+          {
+            "code": "affected_users",
+            "points": 20.4,
+            "reason": "Operator estimated 85% affected users",
+            "source": "context:affected_users_pct"
+          },
+          {
+            "code": "service_tier",
+            "points": 18,
+            "reason": "Operator-declared tier0 criticality",
+            "source": "context:service_tier"
+          },
+          {
+            "code": "environment",
+            "points": 8,
+            "reason": "Simulated production environment",
+            "source": "context:environment"
+          },
+          {
+            "code": "duration",
+            "points": 6,
+            "reason": "Operator-declared duration 120 minutes",
+            "source": "context:duration_minutes"
+          },
+          {
+            "code": "anomaly",
+            "points": 2,
+            "reason": "ML flagged unusual telemetry (support only)",
+            "source": "detector:anomaly"
+          },
+          {
+            "code": "hard_gate",
+            "points": 0,
+            "reason": "Critical production service, high customer impact and elevated errors.",
+            "source": "context:data_integrity_risk"
+          }
+        ],
+        "hard_gate": "Critical production service, high customer impact and elevated errors.",
+        "missing_inputs": [],
+        "needs_review": false,
+        "diagnosis_unresolved": false,
+        "override": null,
+        "note": "Heuristic triage, NOT an SLA or calibrated risk probability. No paging or remediation."
+      }
+    },
+    {
+      "name": "security_integrity_manual_report",
+      "metrics": {
+        "error_rate": 0.003,
+        "ready_pods": 5,
+        "latency_ms": 90
+      },
+      "context": {
+        "environment": "production",
+        "service_tier": "tier1",
+        "affected_users_pct": null,
+        "duration_minutes": 0,
+        "security_impact": true,
+        "data_integrity_risk": false
+      },
+      "priority": {
+        "policy_version": "0.5.0",
+        "auto_level": "P0",
+        "level": "P0",
+        "score": 21,
+        "response_target_minutes": 5,
+        "signals": [
+          {
+            "code": "service_tier",
+            "points": 13,
+            "reason": "Operator-declared tier1 criticality",
+            "source": "context:service_tier"
+          },
+          {
+            "code": "environment",
+            "points": 8,
+            "reason": "Simulated production environment",
+            "source": "context:environment"
+          },
+          {
+            "code": "hard_gate",
+            "points": 0,
+            "reason": "Production security impact or data integrity risk reported by operator.",
+            "source": "context:security_impact"
+          }
+        ],
+        "hard_gate": "Production security impact or data integrity risk reported by operator.",
+        "missing_inputs": [
+          "context.affected_users_pct"
+        ],
+        "needs_review": true,
+        "diagnosis_unresolved": false,
+        "override": null,
+        "note": "Heuristic triage, NOT an SLA or calibrated risk probability. No paging or remediation."
+      }
+    }
+  ]
+}

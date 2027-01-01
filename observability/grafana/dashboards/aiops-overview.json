@@ -1,18 +1,365 @@
 {
-  "uid":"restuaji-aiops",
-  "title":"Restuaji AIOps | Sandbox Telemetry",
-  "tags":["aiops","synthetic","portfolio"],
-  "schemaVersion":40,
-  "version":1,
-  "editable":false,
-  "refresh":"5s",
-  "time":{"from":"now-15m","to":"now"},
-  "timezone":"browser",
-  "panels":[
-    {"id":1,"type":"timeseries","title":"CPU & Memory utilization","gridPos":{"x":0,"y":0,"w":12,"h":9},"datasource":{"type":"prometheus","uid":"aiops-prom"},"targets":[{"refId":"A","expr":"aiops_demo_cpu_pct","legendFormat":"CPU %"},{"refId":"B","expr":"aiops_demo_memory_pct","legendFormat":"Memory %"}],"fieldConfig":{"defaults":{"unit":"percent","min":0,"max":100},"overrides":[]},"options":{}},
-    {"id":2,"type":"timeseries","title":"Error rate & latency","gridPos":{"x":12,"y":0,"w":12,"h":9},"datasource":{"type":"prometheus","uid":"aiops-prom"},"targets":[{"refId":"A","expr":"aiops_demo_error_rate * 100","legendFormat":"Error rate %"},{"refId":"B","expr":"aiops_demo_latency_ms / 10","legendFormat":"Latency / 10 ms (visual scale)"}],"fieldConfig":{"defaults":{"unit":"short"},"overrides":[]},"options":{}},
-    {"id":3,"type":"stat","title":"ML anomaly flag","gridPos":{"x":0,"y":9,"w":6,"h":5},"datasource":{"type":"prometheus","uid":"aiops-prom"},"targets":[{"refId":"A","expr":"aiops_demo_anomaly"}],"fieldConfig":{"defaults":{"min":0,"max":1,"thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"red","value":1}]}},"overrides":[]},"options":{"colorMode":"value"}},
-    {"id":4,"type":"stat","title":"Secret store ready","gridPos":{"x":6,"y":9,"w":6,"h":5},"datasource":{"type":"prometheus","uid":"aiops-prom"},"targets":[{"refId":"A","expr":"aiops_demo_secret_ready"}],"fieldConfig":{"defaults":{"min":0,"max":1},"overrides":[]}},
-    {"id":5,"type":"logs","title":"Synthetic event stream (Loki)","gridPos":{"x":12,"y":9,"w":12,"h":8},"datasource":{"type":"loki","uid":"aiops-loki"},"targets":[{"refId":"A","expr":"{job=\"aiops-demo\"}"}],"options":{"showTime":true,"showLabels":false,"wrapLogMessage":true,"enableLogDetails":true}}
+  "uid": "restuaji-aiops",
+  "title": "Restuaji AIOps | V0.6 Correlation + Triage",
+  "tags": [
+    "aiops",
+    "synthetic",
+    "portfolio"
+  ],
+  "schemaVersion": 40,
+  "version": 3,
+  "editable": false,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "CPU & Memory utilization",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_demo_cpu_pct",
+          "legendFormat": "CPU %"
+        },
+        {
+          "refId": "B",
+          "expr": "aiops_demo_memory_pct",
+          "legendFormat": "Memory %"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Error rate & latency",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_demo_error_rate * 100",
+          "legendFormat": "Error rate %"
+        },
+        {
+          "refId": "B",
+          "expr": "aiops_demo_latency_ms / 10",
+          "legendFormat": "Latency / 10 ms (visual scale)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "ML anomaly flag",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_demo_anomaly"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Secret store ready",
+      "gridPos": {
+        "x": 6,
+        "y": 9,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_demo_secret_ready"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "logs",
+      "title": "Synthetic event stream (Loki)",
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "aiops-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"aiops-demo\"}"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "enableLogDetails": true
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Active triage severity (P0=5, P4=1)",
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_demo_priority_severity"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 5,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "gray",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              },
+              {
+                "color": "yellow",
+                "value": 3
+              },
+              {
+                "color": "orange",
+                "value": 4
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Active triage score (0..100 heuristic)",
+      "gridPos": {
+        "x": 8,
+        "y": 17,
+        "w": 16,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_demo_priority_score",
+          "legendFormat": "Triage score"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 21,
+      "type": "stat",
+      "title": "V0.6 Open Correlation Groups",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_v06_active_groups"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "V0.6 Collapsed Alert Firings",
+      "gridPos": {
+        "x": 8,
+        "y": 22,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_v06_deduplicated_firings"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "V0.6 Active P0 Groups",
+      "gridPos": {
+        "x": 16,
+        "y": 22,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "aiops_v06_p0_active"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value"
+      }
+    }
   ]
 }

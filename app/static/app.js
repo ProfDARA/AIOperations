@@ -3,11 +3,17 @@
 // Jalur utama: klik tombol -> POST skenario -> fetch insiden -> render hipotesis.
 // ID incident terpilih dipakai untuk membaca detail & meminta ringkasan SLM.
 let selectedIncident = null;
+let loadedTriageIncident = null; // Avoid overwriting operator inputs on 5-second polling.
 const el = (id) => document.getElementById(id);
 // Helper API: fetch dan lempar error bila HTTP bukan 2xx.
 const json = async (url, options = {}) => {
   const response = await fetch(url, options);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) {
+    let detail = '';
+    try { const body = await response.json(); detail = typeof body.detail === 'string' ? body.detail : ''; }
+    catch (_) { /* Browser still gets a useful HTTP status without a JSON body. */ }
+    throw new Error(`HTTP ${response.status}${detail ? `: ${detail}` : ''}`);
+  }
   return response.json();
 };
 const pct = (v) => `${Number(v).toFixed(1)}%`;
@@ -56,12 +62,34 @@ async function renderIncident(id) {
   fillList(el("runbook"), assessment.runbook || []);
   fillList(el("timeline"), (incident.timeline || []).map(e =>
     `${e.timestamp || "unknown time"} · ${e.source || "deployment"} · ${e.reason || e.action || e.message || "event"}`));
+  // V0.5: priority is a separate engine; RCA can be unresolved for urgent incidents.
+  const p = incident.priority || {};
+  const level = p.level || "—";
+  el("priorityLevel").textContent = level;
+  el("priorityLevel").className = `severity ${/^P[0-4]$/.test(level) ? level.toLowerCase() : ""}`;
+  el("priorityMeta").textContent = `Effective ${level} · auto ${p.auto_level || "—"} · ${Number(p.score || 0).toFixed(1)}/100 heuristic points · response target ${p.response_target_minutes || "—"} min (illustrative only) · ${incident.state || "unknown"} · ${p.override ? "HUMAN OVERRIDE" : "AUTOMATED TRIAGE"}`;
+  el("priorityReview").textContent = `${p.needs_review ? "⚠ Human review needed: " : ""}${(p.missing_inputs || []).length ? `Missing ${p.missing_inputs.join(", ")}. ` : ""}${p.diagnosis_unresolved ? "Root cause unresolved; severity is not lowered." : ""}${p.hard_gate ? ` Hard gate: ${p.hard_gate}` : ""}`;
+  fillList(el("prioritySignals"), (p.signals || []).map(x => `${x.reason} · +${x.points} points · [${x.source}]`));
+  fillList(el("priorityHistory"), (incident.priority_history || []).slice(-8).reverse().map(x =>
+    `${x.at} · ${x.actor} · ${x.action}${x.reason ? ` · ${x.reason}` : ""}${x.current ? ` → ${x.current}` : ""}`));
+  // Do not reset fields while the operator is editing them during periodic polling.
+  if (loadedTriageIncident !== id) {
+    const context = incident.triage_context || {};
+    el("triageEnvironment").value = context.environment || "sandbox";
+    el("triageTier").value = context.service_tier || "tier2";
+    el("triageUsers").value = context.affected_users_pct == null ? "" : String(context.affected_users_pct);
+    el("triageDuration").value = String(context.duration_minutes || 0);
+    el("triageSecurity").checked = Boolean(context.security_impact);
+    el("triageIntegrity").checked = Boolean(context.data_integrity_risk);
+    el("overrideLevel").value = p.level || "P3";
+    loadedTriageIncident = id;
+  }
   el("summarize").disabled = false;
 }
 // Polling tiap 5 detik: sinkronisasi data terbaru tanpa reload halaman.
 async function refresh() {
   try {
-    const [overview, incidents] = await Promise.all([json("/api/overview"), json("/api/incidents")]);
+    const [overview, incidents] = await Promise.all([json("/api/overview"), json("/api/triage/queue")]);
     const m = overview.latest.metrics;
     el("cpu").textContent = pct(m.cpu_pct);
     el("memory").textContent = pct(m.memory_pct);
@@ -77,10 +105,10 @@ async function refresh() {
     incidents.forEach(item => {
       const button = document.createElement("button");
       button.className = `incident${selectedIncident === item.id ? " selected" : ""}`;
-      button.textContent = item.primary?.title || "Investigating anomaly";
-      const span = document.createElement("span"); span.textContent = `${new Date(item.started_at).toLocaleString()} • ${item.id.slice(0,8)}`;
+      button.textContent = `${item.priority?.level || "—"} · ${item.primary?.title || "Investigating anomaly"}`;
+      const span = document.createElement("span"); span.textContent = `${item.state.toUpperCase()} · ${new Date(item.started_at).toLocaleString()} · ${item.id.slice(0,8)}${item.priority?.override ? " · OVERRIDE" : ""}`;
       button.appendChild(span);
-      button.addEventListener("click", async () => { selectedIncident=item.id; await renderIncident(item.id); await refresh(); });
+      button.addEventListener("click", async () => { selectedIncident=item.id; loadedTriageIncident=null; await renderIncident(item.id); await refresh(); });
       list.appendChild(button);
     });
     if (selectedIncident) await renderIncident(selectedIncident);
@@ -92,6 +120,7 @@ document.querySelectorAll("[data-scenario]").forEach(button => button.addEventLi
   try {
     const result = await json(`/api/demo/${button.dataset.scenario}`, {method:"POST"});
     selectedIncident = result.incident_id;
+    loadedTriageIncident = null;
     el("summary").textContent = "";
     el("feedback").textContent = result.incident_id ? `Injected synthetic ${result.scenario} event (${result.incident_id.slice(0,8)}).` : "Sandbox returned to healthy baseline.";
     if (!selectedIncident) {
@@ -101,6 +130,12 @@ document.querySelectorAll("[data-scenario]").forEach(button => button.addEventLi
       ["runbook", "hypotheses", "evidence", "runbookMatches", "timeline"].forEach(id => el(id).replaceChildren());
       el("confidence").textContent = "";
       el("summarize").disabled = true;
+      el("priorityLevel").textContent = "NO INCIDENT";
+      el("priorityLevel").className = "severity";
+      el("priorityMeta").textContent = "Select an incident from the queue.";
+      el("priorityReview").textContent = "";
+      el("prioritySignals").replaceChildren();
+      el("priorityHistory").replaceChildren();
     }
     await refresh();
   } catch(e) { el("feedback").textContent = `Failed: ${e.message}`; }
@@ -135,3 +170,53 @@ async function loadBenchmark() {
   } catch (err) { el("benchInfo").textContent = `Benchmark artifact unavailable: ${err.message}`; }
 }
 loadBenchmark();
+
+// V0.5 operator interactions — all requests mutate ONLY the in-memory sandbox.
+const priorityJson = async (url, payload, method = "POST") => json(url, {
+  method, headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+});
+
+el("triageForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!selectedIncident) { el("triageFeedback").textContent = "Select an incident first."; return; }
+  const rawUsers = el("triageUsers").value.trim();
+  const payload = {
+    environment: el("triageEnvironment").value,
+    service_tier: el("triageTier").value,
+    affected_users_pct: rawUsers === "" ? null : Number(rawUsers),
+    duration_minutes: Number(el("triageDuration").value),
+    security_impact: el("triageSecurity").checked,
+    data_integrity_risk: el("triageIntegrity").checked
+  };
+  try {
+    await priorityJson(`/api/incidents/${encodeURIComponent(selectedIncident)}/triage`, payload, "PATCH");
+    el("triageFeedback").textContent = "Simulated business impact updated; priority recalculated.";
+    loadedTriageIncident = null;
+    await refresh();
+  } catch (error) { el("triageFeedback").textContent = `Invalid triage context: ${error.message}`; }
+});
+
+el("overrideForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!selectedIncident) { el("triageFeedback").textContent = "Select an incident first."; return; }
+  try {
+    await priorityJson(`/api/incidents/${encodeURIComponent(selectedIncident)}/priority/override`, {
+      level: el("overrideLevel").value, reason: el("overrideReason").value.trim()
+    });
+    el("triageFeedback").textContent = "Manual override recorded in audit history.";
+    loadedTriageIncident = null;
+    await refresh();
+  } catch (error) { el("triageFeedback").textContent = `Override rejected: ${error.message}`; }
+});
+
+el("overrideClear").addEventListener("click", async () => {
+  if (!selectedIncident) { el("triageFeedback").textContent = "Select an incident first."; return; }
+  try {
+    await priorityJson(`/api/incidents/${encodeURIComponent(selectedIncident)}/priority/clear`, {
+      reason: el("overrideReason").value.trim()
+    });
+    el("triageFeedback").textContent = "Override cleared. Automatic level restored.";
+    loadedTriageIncident = null;
+    await refresh();
+  } catch (error) { el("triageFeedback").textContent = `Clear rejected: ${error.message} (provide a reason)`; }
+});

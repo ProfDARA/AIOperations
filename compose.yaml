@@ -10,6 +10,7 @@ services:
     build: .
     environment:
       AIOPS_LOG_FILE: /var/aiops/events.log
+      AIOPS_V06_DB: /var/aiops/v06-correlation.sqlite3
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_ALLOW_REMOTE: ${LLM_ALLOW_REMOTE:-0}

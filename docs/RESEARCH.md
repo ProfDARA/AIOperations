@@ -51,3 +51,9 @@ Unjustified claim: **"Automated production root-cause analysis at 95% accuracy."
 ## V0.4 result and boundary
 
 The author-built 480-case benchmark is reproducible via `python -m scripts.benchmark_v04`; results and caveats: [V0.4 benchmark](BENCHMARK_V04.md). The system performs evidence-locked local SLM summaries but does not measure SLM quality against human review yet. Thresholds were constructed using known synthetic failure families, therefore there is no credible generalization estimate.
+
+---
+
+## V0.6: episode clustering research artifact
+
+`docs/benchmark-v06.json` is a second, **distinct** experiment from V0.4. It measures pairwise episode grouping precision/recall/F1, **not** diagnostic accuracy. The fixed test is author-built, has known generated labels and exactly five services. Missing correlation keys remain a documented failure. See [V06_BENCHMARK.md](V06_BENCHMARK.md) for ground truth, baseline and limitations. Operator labels in `/api/v06/evaluation` are *self-reported* and not used to fit a model.

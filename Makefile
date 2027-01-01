@@ -1,4 +1,4 @@
-.PHONY: up down logs test demo benchmark benchmark-v04 lint-config
+.PHONY: up down logs test demo benchmark benchmark-v04 priority-examples lint-config
 up:
 	docker compose up -d --build
 
@@ -22,3 +22,15 @@ demo:
 
 benchmark-v04:
 	python -m scripts.benchmark_v04 --seed 4242 --repeats 12 --output docs/benchmark-v04.json
+
+priority-examples:
+	python -m scripts.priority_examples --output docs/priority-v05-examples.json
+
+# V0.6 synthetic episode-grouping benchmark, deterministic and frozen.
+benchmark-v06:
+	python -m scripts.benchmark_v06 --seed 606 --repeats 12 --output docs/benchmark-v06.json
+
+# Local-only Python/JavaScript checks (does not start production integrations).
+check-v06:
+	python -m pytest -q
+	python -m scripts.benchmark_v06 --seed 606 --repeats 12 --output /tmp/restuaji-v06-benchmark.json

@@ -25,3 +25,43 @@
 .bar-fill{height:100%;background:#4be1c3;max-width:100%}
 .bar-fill.legacy{background:#ecab64}
 @media(max-width:650px){.bench-grid{grid-template-columns:1fr}}
+
+/* V0.5 triage controls: explicit operator input, no custom UI library. */
+.priority-panel{min-height:unset}
+.priority-meta{font-size:14px;font-weight:650;line-height:1.7;color:#dcecf5;padding:10px 12px;background:#112934;border-radius:9px}
+.severity{font-size:12px;font-weight:850;letter-spacing:.06em;border:1px solid #466076;padding:7px 11px;border-radius:50px;color:#cbd5e1;white-space:nowrap}
+.severity.p0{background:#60242b;border-color:#f87171;color:#fecaca}
+.severity.p1{background:#54311c;border-color:#fb923c;color:#fed7aa}
+.severity.p2{background:#4c4319;border-color:#eab308;color:#fef08a}
+.severity.p3{background:#123f48;border-color:#38bdf8;color:#b7e9ff}
+.severity.p4{background:#1d3940;border-color:#5eead4;color:#d2fff4}
+.triage-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:17px 0}
+.triage-form label{font-size:12px;color:#c5d7e5;display:flex;flex-direction:column;gap:6px}
+.triage-form input,.triage-form select{padding:10px 9px;border-radius:7px;border:1px solid #315468;background:#0a1723;color:#e6f3fc;min-width:0;font:inherit;font-size:13px}
+.triage-form .check-field{flex-direction:row;align-items:center;gap:9px}
+.triage-form .check-field input{width:16px;height:16px}
+.triage-form>button{grid-column:1/-1;text-align:center}
+.triage-form .priority-actions{grid-column:1/-1;display:flex;gap:9px}
+.priority-actions button{flex:1;text-align:center}
+@media(max-width:550px){.triage-form{grid-template-columns:1fr}}
+
+/* V0.6 correlation lab. All text from API is rendered with textContent. */
+.v06-hero{background:linear-gradient(120deg,#0b2431,#0e1e2c);border:1px solid #1d6b76;padding:24px;border-radius:16px;margin:19px 0}
+.v06-hero h2{font-size:21px;margin:0;color:#9af5e5}
+.v06-hero h3{font-size:13px;text-transform:uppercase;color:#9bcac9;letter-spacing:.1em;margin-top:23px}
+.v06-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.v06-stats>div{background:#071824;border:1px solid #285365;border-radius:12px;padding:16px}
+.v06-stats small{display:block;color:#99b6c8;font-size:10px;letter-spacing:.05em}
+.v06-stats b{display:block;font-size:27px;margin-top:8px;color:#e1f9f4;font-variant-numeric:tabular-nums}
+.v06-scenarios{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.v06-scenarios button{font-size:12px;line-height:1.5;min-height:66px}
+.v06-columns .panel{min-height:560px}
+.v06-topology{font-family:ui-monospace,monospace;color:#aee5db;font-size:12px;line-height:1.8;white-space:pre-line;background:#0b1a27;padding:12px;border-radius:9px}
+.v06-ops{border-top:1px solid #274051;margin-top:18px;padding-top:16px;display:grid;gap:13px}
+.v06-ops label{font-size:12px;color:#c3d5e3;display:grid;gap:7px}
+.v06-ops input,.v06-ops select{background:#0a1723;color:#e6f3fc;padding:10px;border:1px solid #315468;border-radius:7px;font:inherit}
+.v06-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.v06-actions button{font-size:12px;text-align:center;padding:11px 7px}
+.v06-docs{margin-top:16px}
+@media(max-width:900px){.v06-scenarios{grid-template-columns:repeat(2,1fr)}.v06-stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:550px){.v06-scenarios{grid-template-columns:1fr}.v06-actions{grid-template-columns:1fr}.v06-hero{padding:16px}}

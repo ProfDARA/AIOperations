@@ -19,4 +19,8 @@ jobs:
       - run: python -m pytest -q
       - run: python -m scripts.benchmark --repeats 20 --output /tmp/benchmark-results.json
       - run: python -m scripts.benchmark_v04 --repeats 4 --output /tmp/benchmark-v04.json
+      - run: python -m scripts.priority_examples --output /tmp/priority-v05.json
+      - run: python -m scripts.benchmark_v06 --seed 606 --repeats 12 --output /tmp/benchmark-v06.json
+      - run: node --check app/static/v06.js
+      - run: node --check app/static/app.js
       - run: python -c "import yaml; yaml.safe_load(open('compose.yaml'))"

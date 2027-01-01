@@ -1,0 +1,44 @@
+{
+  "version": "0.6.0",
+  "correlation_window_seconds": 120,
+  "dedup_window_seconds": 90,
+  "signal_kinds": [
+    "cpu_high",
+    "error_spike",
+    "upstream_timeout",
+    "pod_unready",
+    "db_connection"
+  ],
+  "services": {
+    "frontend": {
+      "tier": "tier1",
+      "depends_on": [
+        "gateway"
+      ]
+    },
+    "gateway": {
+      "tier": "tier1",
+      "depends_on": [
+        "payments",
+        "catalog"
+      ]
+    },
+    "payments": {
+      "tier": "tier0",
+      "depends_on": [
+        "database"
+      ]
+    },
+    "catalog": {
+      "tier": "tier2",
+      "depends_on": [
+        "database"
+      ]
+    },
+    "database": {
+      "tier": "tier0",
+      "depends_on": []
+    }
+  },
+  "max_episode_seconds": 900
+}
